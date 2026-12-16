@@ -1,4 +1,4 @@
-# OpenBao's PUBLIC certificate (self-signed, made 2026-11-05 — openbao.md §5 step 6), so ESO can verify
+# OpenBao's PUBLIC certificate (self-signed, made 2026-11-05 — openbao.md "First-time setup"), so ESO can verify
 # it's really talking to OpenBao. Public on purpose: a certificate is not a secret; the private key
 # never leaves the LXC.
 #
