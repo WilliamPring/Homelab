@@ -19,8 +19,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"        # the file-server LXC
-    path: /data/images
+    server: "192.168.68.106"       # TrueNAS NAS
+    path: /mnt/tank/photos/immich  # dataset tank/photos/immich
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
