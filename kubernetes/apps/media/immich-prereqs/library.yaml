@@ -1,7 +1,13 @@
-# Photo LIBRARY on NFS — points at your file-server LXC (192.168.68.50:/data/images, 500GB).
+# Photo LIBRARY on NFS — the TrueNAS NAS (192.168.68.106), dataset tank/photos/immich.
+# Moved off the old file-server LXC (192.168.68.50:/data/images) in Dec 2026:
+#   docs/runbooks/nas-migration-immich.md (the cutover) · docs/platform/nas.md (the NAS layout).
 # The Immich chart mounts this via values (immich.persistence.library.existingClaim).
-# ⚠️ /data/images must be NFS-exported (rw) to the LAN, and nfs-common installed on the k3s
-# nodes. Later: repoint 'server'/'path' to the DAS at the same path → no other k8s change.
+#
+# ⚠️ spec.nfs is IMMUTABLE: changing server/path means deleting this PVC + PV first (Immich scaled
+#    to 0), then syncing — a plain sync fails with "spec.persistentvolumesource is immutable".
+#    Retain = deleting them never touches the photos.
+# ⚠️ Immich runs as ROOT for now → the TrueNAS share needs Maproot User/Group = root (the old
+#    export's no_root_squash). Phase 3 of the runbook moves it to uid 2101 and clears Maproot.
 #
 # NOTE: the PersistentVolume is CLUSTER-SCOPED (no namespace). Argo applies it fine, but
 # know it isn't "in" the media namespace like the PVC is.
@@ -19,8 +25,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"        # the file-server LXC
-    path: /data/images
+    server: "192.168.68.106"       # TrueNAS NAS
+    path: /mnt/tank/photos/immich  # dataset tank/photos/immich
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

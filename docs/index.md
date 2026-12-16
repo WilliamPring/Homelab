@@ -107,7 +107,8 @@ Pins are what make this work: a `:latest` image or a `"*"` chart is invisible to
 
 | Kind | Where | Precious? | Backed up? |
 |---|---|---|---|
-| photos, manga, books, ROMs, saves, downloads | NFS `192.168.68.50:/data/...` | **yes** | ⚠️ not automated yet |
+| photos (Immich) | NFS `192.168.68.106:/mnt/tank/photos/immich` (TrueNAS) | **yes** | ZFS snapshots hourly/daily/weekly (`docs/platform/nas.md`) |
+| manga, books, downloads | NFS `192.168.68.50:/data/...` (moving to TrueNAS) | **yes** | ⚠️ not automated yet |
 | budget files (Actual), bookmarks + archived pages (Karakeep) | NFS `192.168.68.50:/data/{actual,karakeep}` | **yes** | ⚠️ not automated yet |
 | Immich database | in-cluster Postgres (VectorChord image), **local-path** PVC on the worker | **yes** | ⚠️ not automated yet |
 | Kavita/Calibre/Suwayomi/qBittorrent/Gatus/Bark state, Karakeep's search index, metrics (Prometheus) + logs (Loki) | local-path PVCs | rebuildable (rescan/re-index) or cheap to lose | no, by design |
@@ -184,11 +185,12 @@ Apple — works even with Tailscale asleep). It is the only alert channel; ntfy 
 - [`platform/updates-and-notifications.md`](platform/updates-and-notifications.md) — Renovate, Argo → phone, Proxmox → phone
 - [`platform/ci.md`](platform/ci.md) — the GitHub Actions gate, the conventions check, the PR render-diff
 - [`platform/redis.md`](platform/redis.md) — the shared Valkey and per-app ACL users
+- [`platform/nas.md`](platform/nas.md) — the TrueNAS NAS (192.168.68.106): dataset layout, snapshot tiers, NFS shares, the uid/gid table
 
 **Runbooks** — do-this-when
 - [`runbooks/rebuild-from-zero.md`](runbooks/rebuild-from-zero.md) — the whole stack from a blank cluster, in order
 - [`archive/deploy-ghostfolio.md`](archive/deploy-ghostfolio.md) — **step-by-step walkthrough of an app that needs a DB, secrets and DNS** (archived with Ghostfolio in Nov 2026; still the pattern)
-- [`runbooks/cheatsheet.md`](runbooks/cheatsheet.md) · [`runbooks/cluster-cleanup.md`](runbooks/cluster-cleanup.md)
+- [`runbooks/cheatsheet.md`](runbooks/cheatsheet.md) · [`runbooks/cluster-cleanup.md`](runbooks/cluster-cleanup.md) · [`runbooks/nas-migration-immich.md`](runbooks/nas-migration-immich.md)
 - [`runbooks/proxmox-install.md`](runbooks/proxmox-install.md) · [`runbooks/couchdb-lxc-setup.md`](runbooks/couchdb-lxc-setup.md) · [`runbooks/tailscale-mullvad-exit-node.md`](runbooks/tailscale-mullvad-exit-node.md)
 
 **Architecture** — the original thinking (partly historical): [`architecture/production-architecture.md`](architecture/production-architecture.md) · [`architecture/platform-decisions.md`](architecture/platform-decisions.md)

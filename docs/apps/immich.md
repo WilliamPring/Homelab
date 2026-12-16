@@ -1,7 +1,11 @@
 # Immich — self-hosted photos (iPhone sync)
 
 Self-hosted photo/video backup for your iPhone. This is the goal the homelab was built
-for: your camera roll syncs to your own server, photos stored on your file server.
+for: your camera roll syncs to your own server, photos stored on the TrueNAS NAS.
+
+> **Dec 2026: the photo library moves from the old file server (`192.168.68.50:/data/images`) to
+> TrueNAS (`192.168.68.106:/mnt/tank/photos/immich`).** Steps: `docs/runbooks/nas-migration-immich.md`.
+> NAS layout + uid table: `docs/platform/nas.md`.
 
 ---
 
@@ -19,10 +23,10 @@ iPhone / browser
         └─ machine-learning pod                          ← CLIP / face detection
         │
         ▼
-   Photo library → NFS: 192.168.68.50:/data/images       ← the actual photos
+   Photo library → NFS: 192.168.68.106:/mnt/tank/photos/immich   ← the actual photos (TrueNAS)
 ```
 - **Postgres** is a *special* image (`ghcr.io/immich-app/postgres:…-vectorchord…`) — Immich needs the vector extension; vanilla Postgres won't work. It stays on **local disk** (never NFS).
-- **Library** (the photos) lives on the **NFS file server** (`192.168.68.50:/data/images`).
+- **Library** (the photos) lives on the **TrueNAS NAS** (`192.168.68.106:/mnt/tank/photos/immich`, dataset `tank/photos/immich`).
 - Everything is **pinned to the 32GB worker** (label `immich-node=true`).
 
 ---
@@ -183,15 +187,15 @@ mismatch and the server can't connect. On a fresh DB, just set both to the same 
 
 ## Storage
 ```
-Library (photos) → NFS 192.168.68.50:/data/images   (RWX)
-Postgres (DB)    → local disk on the worker          (NEVER on NFS)
+Library (photos) → NFS 192.168.68.106:/mnt/tank/photos/immich   (RWX, TrueNAS)
+Postgres (DB)    → local disk on the worker                      (NEVER on NFS)
 ```
-- The file server must **export** `/data/images` (`rw, no_root_squash`) and it must be **writable** by Immich:
-  ```bash
-  # on the file server, if Immich can't create its folders (encoded-video etc.):
-  chmod -R 777 /data/images
-  ```
-- **Migration to the DAS later:** mount the DAS at `/data/images` on the file server → no k8s change.
+- **TrueNAS share** `/mnt/tank/photos/immich`: Hosts = the two k3s nodes; **Maproot User/Group = root**
+  while Immich runs as root (the old export's `no_root_squash`). Files are owned `immich:homelab`
+  (2101:2000), mode 750/640. Setup and why: `docs/platform/nas.md`.
+- `spec.nfs` of the PV is **immutable** — moving it again means scale to 0 → delete PVC + PV → sync
+  (`docs/runbooks/nas-migration-immich.md`, phase 2).
+- Snapshots: `photos` hourly 2d / daily 30d / weekly 6mo on TrueNAS — that's the undo for a deleted photo.
 
 ---
 
@@ -199,7 +203,8 @@ Postgres (DB)    → local disk on the worker          (NEVER on NFS)
 | Symptom | Cause / fix |
 |---------|-------------|
 | `getaddrinfo ENOTFOUND database` | DB env in the wrong place → must be under `controllers.main.containers.main.env` in the values (not top-level `env:`) |
-| `failed to create <UPLOAD_LOCATION>/encoded-video` | NFS write perms → `chmod -R 777 /data/images` + `no_root_squash` |
+| `failed to create <UPLOAD_LOCATION>/encoded-video` | NFS write perms → the TrueNAS share lacks **Maproot root** (Immich runs as root and gets squashed to `nobody`) |
+| startup error about a missing `.immich` file | a folder was copied without its hidden marker → re-run the rsync from the runbook (`-a` copies dotfiles) |
 | Helm: `nodePort 30041 already allocated` | a single NodePort leaks onto the ML service — don't set it in `service.main`; use a scoped patch/standalone Service |
 | Can't hit it locally (ClusterIP) | no node port → add a NodePort (method 1) or use the Ingress |
 | "site cannot be reached" on the domain | DNS not resolving (no CF record) or Tailscale off — `dig +short immich.williampring.ca` |
@@ -221,5 +226,5 @@ Local (no CF):   http://192.168.68.62:30041           (NodePort, plain http, sam
 Local (cert):    /etc/hosts → node LAN IP → https://immich.williampring.ca
 Remote:          https://immich.williampring.ca       (Cloudflare + Tailscale)
 Admin reset:     kubectl exec … immich-admin reset-admin-password
-Photos land in:  192.168.68.50:/data/images
+Photos land in:  192.168.68.106:/mnt/tank/photos/immich   (TrueNAS)
 ```
