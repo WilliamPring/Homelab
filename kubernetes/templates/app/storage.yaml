@@ -1,4 +1,4 @@
-# Pick ONE pattern per volume (docs/platform/adding-an-app.md §0):
+# Pick ONE pattern per volume (docs/platform/adding-an-app.md "Decide first"):
 #   NFS        → precious files (survive a cluster rebuild).   file server: mkdir + chown 1000:1000 first.
 #   local-path → rebuildable state (indexes, caches, thumbnails). Node disk; gone with the node.
 ---

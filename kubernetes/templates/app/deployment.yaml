@@ -1,6 +1,6 @@
 # EXAMPLE — <what the app is, in one line>.
 #   data   → <NFS /data/... (precious) | local-path (rebuildable)>
-#   before first Sync: <DNS record, NFS folder, DB user, secret> (docs/platform/adding-an-app.md §5)
+#   before first Sync: <DNS record, NFS folder, DB user, secret> (docs/platform/adding-an-app.md "Outside the cluster (before Sync)")
 apiVersion: apps/v1
 kind: Deployment
 metadata:

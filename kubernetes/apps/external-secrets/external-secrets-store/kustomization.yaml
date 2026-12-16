@@ -1,6 +1,6 @@
 # The cluster's connection to OpenBao: the ClusterSecretStore and the CA it trusts.
 # Sync AFTER the external-secrets app (that one installs the ClusterSecretStore CRD).
-# Docs: docs/platform/openbao.md §7
+# Docs: docs/platform/openbao.md "Cluster side (External Secrets)"
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

@@ -9,7 +9,7 @@
 #
 # Why copy from the cluster and not from the *.enc.yaml files: the running Secrets are what the apps
 # actually use today, so this needs no local key material and works from any machine
-# with kubectl, and can't import a stale or placeholder file by mistake. Docs: docs/platform/openbao.md §7
+# with kubectl, and can't import a stale or placeholder file by mistake. Docs: docs/platform/openbao.md "Cluster side (External Secrets)"
 #
 # Values are NEVER printed or put on a command line (where `ps` could see them): they go
 # kubectl → jq → curl through pipes, and the token sits in a 0600 temp file that is deleted on exit.
@@ -59,7 +59,7 @@ if [ -z "${BAO_CACERT:-}" ]; then   # pull the PEM out of the ConfigMap YAML (li
     | tail -n +2 | sed 's/^    //' > "$BAO_CACERT"
 fi
 if ! grep -qx -- '-----BEGIN CERTIFICATE-----' "$BAO_CACERT" 2>/dev/null || grep -q REPLACE_ME "$BAO_CACERT"; then
-  echo "no OpenBao certificate yet — paste it into openbao-ca.yaml first (openbao.md §7 step 1)"; exit 2
+  echo "no OpenBao certificate yet — paste it into openbao-ca.yaml first (openbao.md "Cluster side (External Secrets)")"; exit 2
 fi
 api() {  # api METHOD PATH [curl args...] — prints the body, returns the HTTP code in $CODE
   local m=$1 p=$2; shift 2
@@ -117,4 +117,4 @@ done <<< "$MAP"
 
 echo
 echo "copied $copied · skipped $skipped (already there) · missing $missing"
-[ "$DRY" = 1 ] || echo "Next: Sync each app in Argo — its ExternalSecret now finds the data (openbao.md §7)."
+[ "$DRY" = 1 ] || echo "Next: Sync each app in Argo — its ExternalSecret now finds the data (openbao.md "Cluster side (External Secrets)")."

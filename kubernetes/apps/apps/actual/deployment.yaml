@@ -5,7 +5,7 @@
 # little CPU and RAM, and why losing /data loses everything (there is no other copy on the server).
 #
 # There is NO secret in this directory on purpose: Actual has no admin password baked into config.
-# You set the server password in the browser the first time you open it — see docs/apps/actual.md §3.
+# You set the server password in the browser the first time you open it — see docs/apps/actual.md "Setup".
 #
 #   data → NFS /data/actual (precious — your financial history)
 #   docs: https://actualbudget.org/docs/ · docs/apps/actual.md

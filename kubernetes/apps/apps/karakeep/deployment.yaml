@@ -1,7 +1,7 @@
 # Karakeep — bookmark everything, and keep a copy that outlives the original page.
 #
 # HOW IT WORKS: one pod, THREE containers, all sharing one network namespace (the same trick as
-# qBittorrent + Gluetun — see docs/apps/qbittorrent.md §2 if that phrase is new). Because they share
+# qBittorrent + Gluetun — see docs/apps/qbittorrent.md "The four locks" if that phrase is new). Because they share
 # a loopback, they talk over 127.0.0.1 and need no Services between them.
 #
 #   pod network namespace
@@ -19,7 +19,7 @@
 # upstream's compose has no depends_on either, so this is expected rather than a race to fix.
 #
 # NO AI TAGGING: Karakeep can auto-tag with an LLM. It is off (no OPENAI_API_KEY / OLLAMA_BASE_URL).
-# Everything works without it; you tag by hand. To turn it on later see docs/apps/karakeep.md §6.
+# Everything works without it; you tag by hand. To turn it on later see docs/apps/karakeep.md "AI tagging".
 #
 # NOT pinned to the 32GB node on purpose: that node already carries Immich's ~26Gi of limits. Chrome
 # is bursty, so this is left for the scheduler to place. If archiving turns out to be slow, that is
