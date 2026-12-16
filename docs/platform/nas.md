@@ -1,109 +1,55 @@
-# NAS — TrueNAS (192.168.68.106)
+# NAS (TrueNAS, 192.168.68.106)
 
-> **Status (Dec 2026): migration in progress.** The TrueNAS box replaces the old file-server LXC
-> (`192.168.68.50`, NFS `/data/...`). **Immich is first** (`docs/runbooks/nas-migration-immich.md`);
-> every other app still mounts `.50` until its own cutover. Order: Immich → `media` + qBittorrent →
-> CSI driver → *arr apps → local-path volumes → Actual / Karakeep / Wealthfolio.
+TrueNAS Community 25.x on bare metal. Pool `tank` is a 2 × 16 TB mirror (~14.5 TiB usable), 10 GbE on
+the same switch as the Proxmox hosts. Web UI: `https://192.168.68.106`, user `truenas_admin`.
 
-| | |
-|---|---|
-| Box | TrueNAS Community 25.x, **bare metal** |
-| Pool | `tank` — 2 × 16 TB **mirror** (~14.5 TiB usable; keep it under ~80 %) |
-| Network | **10 GbE**, same switch as the Proxmox hosts (2.5 GbE each) |
-| Web UI | `https://192.168.68.106` (login `truenas_admin`) |
-| Offsite backup | none, by choice — snapshots are the only undo, so retention is generous |
+It replaces the old file-server LXC (192.168.68.50). Apps move one at a time; Immich is first
+(`docs/runbooks/nas-migration-immich.md`). Everything else still mounts .50 until its turn.
 
----
-
-## 1. Dataset layout
-
-Datasets are grouped by **how they are protected** (one recursive snapshot task per parent), and
-anything that must be moved/hardlinked together lives in **one** dataset.
+## Layout
 
 ```
 tank
-├── photos/                TIER 1 · hourly 2d / daily 30d / weekly 6mo · encrypted (auto-unlock)
-│   └── immich             static NFS PV → Immich (the WHOLE upload folder, incl. backups/ = DB dumps)
-├── data/                  TIER 1 · same snapshots · encrypted                       (later)
-│   ├── actual             static NFS PV
-│   ├── karakeep           static NFS PV
-│   └── wealthfolio        static NFS PV (today on local-path — on the Proxmox disk, no snapshots)
-├── media                  TIER 2 · ONE dataset (TRaSH layout, hardlinks) · daily 7–14d   (later)
-│                          torrents/ + library/{movies,tv,music,manga,comics,books/{calibre,ingest}}
-├── k8s/                   TIER 3 · owned by a CSI driver (iscsi/ + nfs/) — rebuildable state  (later)
-└── backups/               Proxmox vzdump target (Maproot root, Proxmox IP only)              (later)
+├── photos/            hourly 2d, daily 30d, weekly 6mo · encrypted
+│   └── immich         Immich's whole upload folder
+├── data/              same snapshots · encrypted (later: actual, karakeep, wealthfolio)
+├── media              one dataset for the media stack, TRaSH layout (later)
+├── k8s/               CSI-managed volumes for rebuildable app state (later)
+└── backups/           Proxmox vzdump (later)
 ```
 
-Rules behind it:
-- **Never store files in the pool root**, and never share a parent — NFS does not cross dataset
-  boundaries, so a shared parent shows its children as empty folders. One share per child dataset.
-- **Static PVs (hand-named, `Retain`) for data you care about**; a CSI driver only for rebuildable state.
-- **Never NFS for SQLite-heavy apps (*arr), Prometheus or Postgres** — those get iSCSI (block) via CSI.
-  Actual / Karakeep / Wealthfolio stay on NFS on purpose: one replica, `Recreate`, mostly idle.
-- **Gatus + Bark stay on local-path** — the alerting must survive a NAS outage.
+Parents are grouped by how much I care about the data, so one recursive snapshot task covers each.
+Things that get moved or hardlinked between each other (downloads → library) share one dataset.
 
-## 2. Dataset settings
+A few rules:
+- Share each child dataset on its own. NFS doesn't cross dataset boundaries.
+- Precious data gets a static, hand-named PV with `Retain`. Rebuildable stuff can use a CSI driver.
+- No SQLite-heavy apps (*arr), Prometheus or Postgres on NFS. Those go on iSCSI.
+- Gatus and Bark stay on local-path so alerts still work when the NAS is down.
 
-| Setting | Value | Why |
+Dataset defaults: Generic preset, lz4, atime off, sync standard. Record size 1M on `photos` and `media`
+(set it before copying data in). Encryption uses TrueNAS's auto-unlock key; keep a copy of the key
+file somewhere other than the NAS. `photos/immich` has a 4 TiB quota.
+
+## Users and groups
+
+NFS only sends uid/gid numbers, so the number on the TrueNAS user has to match what the pod runs as.
+
+| Name | ID | Owns |
 |---|---|---|
-| Preset | **Generic** | POSIX ACLs; the SMB preset fights uid-based NFS and `chmod` |
-| Compression | `lz4` (default) | free; early-aborts on photos |
-| Record size | `1M` on `photos`, `media`; default `128K` on `data` | big files ↔ big blocks. Applies to NEW writes only — set before copying |
-| Atime | off | no write on every read |
-| Sync | `standard` (only `downloads`/torrents may use `disabled`) | the apps' fsyncs must mean something |
-| Encryption | on for `photos` + `data`, key auto-unlocked by TrueNAS, **key file kept off the NAS** | protects a pulled/RMA'd disk; can only be set at creation |
-| Quota | `photos/immich` 4 TiB | the PV's `capacity` is only a label — the ZFS quota actually stops a runaway |
+| group `homelab` | 2000 | group on every app dataset; `will` is a member |
+| `media` | 2001 | `media` (whole media stack) |
+| `immich` | 2101 | `photos/immich` |
+| `actual`, `wealthfolio`, `karakeep` | 2201–2203 | their `data/` datasets |
 
-## 3. Identities (uid / gid)
+2000s keep clear of Linux logins (1000s) and TrueNAS users (3000+). Service users have no password,
+no shell, no SMB. Only `homelab` and `immich` exist so far. Most apps in the repo still run as 1000;
+each switches to its own ID when it moves.
 
-NFS only carries **numbers**. The TrueNAS user exists so the number has a name; the pod's
-`runAsUser`/`runAsGroup` (or `PUID`/`PGID`) must use the **same** number.
+## Shares
 
-One shared group, one user per app (or per app *stack* where sharing is the point):
+`/mnt/tank/photos/immich` is shared to the two k3s nodes (.62, .63). Maproot is root for now because
+Immich runs as root; that goes away once Immich runs as 2101. No `mountOptions` on the PVs, so the
+mount is `hard` by default (a NAS reboot freezes pods rather than corrupting files).
 
-| Name | Kind | ID | Owns | Mode |
-|---|---|---|---|---|
-| `homelab` | group | **2000** | every app dataset's group; `will` is a member | – |
-| `media` | user | 2001 | `media` (qBittorrent, *arr, Jellyfin, Kavita, Suwayomi, Calibre) | 775 |
-| `immich` | user | **2101** | `photos/immich` | 750 dirs / 640 files |
-| `actual` | user | 2201 | `data/actual` | 700 |
-| `wealthfolio` | user | 2202 | `data/wealthfolio` | 700 |
-| `karakeep` | user | 2203 | `data/karakeep` | 750 |
-
-- **2000-range on purpose:** 1000–1999 are Linux logins (`sysadmin` on the nodes is 1000), 3000+ are
-  TrueNAS's own users. Block = tier: 20xx media, 21xx photos, 22xx data; `x000`/`x100` left for groups.
-- Service users: password disabled, shell `nologin`, no SMB, no roles, no sudo.
-- ⚠️ **The repo still runs most apps as uid 1000** (the old convention). Each app moves to its ID
-  above as part of its own cutover — never flip one without re-owning its files.
-- **Immich runs as root** until phase 3 of its runbook, hence Maproot root on its share.
-
-Created so far: `homelab` (2000), `immich` (2101).
-
-## 4. NFS shares
-
-| Share path | Hosts | Maproot | Mapall |
-|---|---|---|---|
-| `/mnt/tank/photos/immich` | `192.168.68.62`, `192.168.68.63` (+ `192.168.68.50` during the copy only) | **root / root** until Immich runs non-root, then blank | blank |
-
-- **Hosts = the two k3s nodes only.** NFS (AUTH_SYS) trusts the uid the client claims, so the IP list
-  is the real access control.
-- No `mountOptions` on the PVs: the kernel default is a `hard` mount (a NAS reboot freezes pods
-  instead of corrupting files) at the highest NFS version both ends speak.
-
-## 5. Snapshots
-
-**Data Protection → Periodic Snapshot Tasks**, recursive on the parent:
-
-| Dataset | Tasks |
-|---|---|
-| `photos` | hourly keep 2 days · daily keep 30 days · weekly keep 6 months |
-| `data` | same as photos (when created) |
-| `media` | daily keep 7–14 days (torrent churn is pinned until expiry) |
-
-Also check **scrub** (monthly, on by default) and **S.M.A.R.T.** tests (short weekly, long monthly) with
-alerts on — on a 2-disk mirror the resilver after a failure is the risky window.
-
-## 6. Monitoring
-
-Gatus `infra / NAS (TrueNAS NFS)` — TCP `192.168.68.106:2049` every minute, Bark on failure.
-The old `infra / NFS file server` (.50) check stays until the last app has moved.
+Gatus checks `192.168.68.106:2049` every minute (`infra / NAS (TrueNAS NFS)`).

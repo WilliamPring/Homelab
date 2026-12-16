@@ -2,10 +2,7 @@
 
 Self-hosted photo/video backup for your iPhone. This is the goal the homelab was built
 for: your camera roll syncs to your own server, photos stored on the TrueNAS NAS.
-
-> **Dec 2026: the photo library moves from the old file server (`192.168.68.50:/data/images`) to
-> TrueNAS (`192.168.68.106:/mnt/tank/photos/immich`).** Steps: `docs/runbooks/nas-migration-immich.md`.
-> NAS layout + uid table: `docs/platform/nas.md`.
+Moved from the old file server (.50) in Dec 2026, see `docs/runbooks/nas-migration-immich.md`.
 
 ---
 
@@ -190,12 +187,9 @@ mismatch and the server can't connect. On a fresh DB, just set both to the same 
 Library (photos) → NFS 192.168.68.106:/mnt/tank/photos/immich   (RWX, TrueNAS)
 Postgres (DB)    → local disk on the worker                      (NEVER on NFS)
 ```
-- **TrueNAS share** `/mnt/tank/photos/immich`: Hosts = the two k3s nodes; **Maproot User/Group = root**
-  while Immich runs as root (the old export's `no_root_squash`). Files are owned `immich:homelab`
-  (2101:2000), mode 750/640. Setup and why: `docs/platform/nas.md`.
-- `spec.nfs` of the PV is **immutable** — moving it again means scale to 0 → delete PVC + PV → sync
-  (`docs/runbooks/nas-migration-immich.md`, phase 2).
-- Snapshots: `photos` hourly 2d / daily 30d / weekly 6mo on TrueNAS — that's the undo for a deleted photo.
+- The share is limited to the two k3s nodes, with Maproot root because Immich runs as root. Files are
+  owned `immich:homelab` (2101:2000). More in `docs/platform/nas.md`.
+- TrueNAS snapshots on `photos` are the undo for a deleted photo.
 
 ---
 
@@ -203,8 +197,8 @@ Postgres (DB)    → local disk on the worker                      (NEVER on NFS
 | Symptom | Cause / fix |
 |---------|-------------|
 | `getaddrinfo ENOTFOUND database` | DB env in the wrong place → must be under `controllers.main.containers.main.env` in the values (not top-level `env:`) |
-| `failed to create <UPLOAD_LOCATION>/encoded-video` | NFS write perms → the TrueNAS share lacks **Maproot root** (Immich runs as root and gets squashed to `nobody`) |
-| startup error about a missing `.immich` file | a folder was copied without its hidden marker → re-run the rsync from the runbook (`-a` copies dotfiles) |
+| `failed to create <UPLOAD_LOCATION>/encoded-video` | the TrueNAS share needs Maproot root (Immich runs as root) |
+| startup error about a missing `.immich` file | incomplete copy; re-run the rsync from the runbook |
 | Helm: `nodePort 30041 already allocated` | a single NodePort leaks onto the ML service — don't set it in `service.main`; use a scoped patch/standalone Service |
 | Can't hit it locally (ClusterIP) | no node port → add a NodePort (method 1) or use the Ingress |
 | "site cannot be reached" on the domain | DNS not resolving (no CF record) or Tailscale off — `dig +short immich.williampring.ca` |

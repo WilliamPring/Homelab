@@ -300,8 +300,7 @@ data:
         alerts: [{ type: custom }]
       - name: NAS (TrueNAS NFS)
         group: infra
-        # The new NAS (docs/platform/nas.md). Immich's photo library lives here from Dec 2026; the
-        # other apps follow one by one. The .50 check above goes once the last app has moved.
+        # TrueNAS (docs/platform/nas.md). The .50 check above goes once every app has moved.
         url: "tcp://192.168.68.106:2049"
         interval: 1m
         conditions: ["[CONNECTED] == true"]

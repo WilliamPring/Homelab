@@ -185,7 +185,7 @@ Apple — works even with Tailscale asleep). It is the only alert channel; ntfy 
 - [`platform/updates-and-notifications.md`](platform/updates-and-notifications.md) — Renovate, Argo → phone, Proxmox → phone
 - [`platform/ci.md`](platform/ci.md) — the GitHub Actions gate, the conventions check, the PR render-diff
 - [`platform/redis.md`](platform/redis.md) — the shared Valkey and per-app ACL users
-- [`platform/nas.md`](platform/nas.md) — the TrueNAS NAS (192.168.68.106): dataset layout, snapshot tiers, NFS shares, the uid/gid table
+- [`platform/nas.md`](platform/nas.md) — TrueNAS (192.168.68.106): datasets, snapshots, shares, uid/gid table
 
 **Runbooks** — do-this-when
 - [`runbooks/rebuild-from-zero.md`](runbooks/rebuild-from-zero.md) — the whole stack from a blank cluster, in order
