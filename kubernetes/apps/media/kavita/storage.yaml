@@ -31,8 +31,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"        # the file-server LXC (same as Immich/Calibre)
-    path: /data/library
+    server: "192.168.68.106"             # TrueNAS
+    path: /mnt/tank/media/library        # dataset tank/media
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
