@@ -20,8 +20,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"
-    path: /data/library/manga
+    server: "192.168.68.106"        # the file-server LXC (same as calibre, kavita and immich)
+    path: /mnt/tank/media/library/manga
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
