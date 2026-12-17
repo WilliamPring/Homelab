@@ -22,8 +22,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"        # the file-server LXC (same as Immich)
-    path: /data/books
+    server: "192.168.68.106"        # the file-server LXC (same as Immich)
+    path: /mnt/tank/media/library/books/calibre
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -54,8 +54,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"
-    path: /data/books-ingest
+    server: "192.168.68.106"
+    path: /mnt/tank/media/library/books/ingest
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
