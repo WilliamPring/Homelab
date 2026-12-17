@@ -25,6 +25,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `runbooks/rebuild-from-zero.md`: the whole stack from a blank cluster, in order.
 - `runbooks/cheatsheet.md`: everyday commands.
 - `runbooks/cluster-cleanup.md`: removing an app and what it left behind.
+- `runbooks/nas-migration-media.md`: moving Kavita, Suwayomi and Calibre to TrueNAS (NAS phase 2).
 - `runbooks/proxmox-install.md`, `runbooks/couchdb-lxc-setup.md`, `runbooks/tailscale-mullvad-exit-node.md`
 
 ## Architecture

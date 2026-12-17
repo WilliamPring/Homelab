@@ -4,7 +4,7 @@
 #     computer : https://suwayomi.williampring.ca   (bundled WebUI, also a PWA)
 #     iPhone   : Paperback + the Suwayomi extension → same server, same library
 #
-# Downloads land as CBZ in NFS /data/library/manga/<Source>/<Series>/  — which IS Kavita's
+# Downloads land as CBZ in NFS tank/media/library/manga/<Source>/<Series>/  — which IS Kavita's
 # Manga library (shared, by decision). Kavita picks them up on scan,
 # so the same chapters are readable in Kavita too. (A two-folder variant with a Local-source
 # mount was tried on 2026-10-13 and reverted — it caused issues; see docs/apps/suwayomi.md.)
@@ -40,9 +40,9 @@ spec:
       nodeSelector:
         immich-node: "true"
       securityContext:
-        runAsUser: 1000         # the image's `suwayomi` user — matches NFS ownership (1000:1000)
-        runAsGroup: 1000
-        fsGroup: 1000
+        runAsUser: 2001         # user media — owns tank/media on TrueNAS. The image supports any uid
+        runAsGroup: 2000        # (o+rwx on /home/suwayomi, HOME set). Group homelab.
+        fsGroup: 2000
       containers:
         - name: suwayomi
           image: ghcr.io/suwayomi/suwayomi-server:v2.4.2476   # pinned — Renovate PRs bumps
@@ -84,7 +84,7 @@ spec:
             - name: data
               mountPath: /home/suwayomi/.local/share/Tachidesk
             - name: downloads
-              mountPath: /home/suwayomi/.local/share/Tachidesk/downloads   # = NFS /data/library/manga
+              mountPath: /home/suwayomi/.local/share/Tachidesk/downloads   # = NFS tank/media/library/manga
             - name: shm
               mountPath: /dev/shm          # the embedded Chromium wants more than Docker's 64 MB
           readinessProbe:

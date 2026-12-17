@@ -1,11 +1,11 @@
 # Suwayomi storage.
-#   downloads → NFS /data/library/manga   — the SAME folder as Kavita's Manga library (shared, by
+#   downloads → NFS tank/media/library/manga (TrueNAS) — the SAME folder as Kavita's Manga library (shared, by
 #                                           decision): Suwayomi writes <Source>/<Series>/<Chapter>.cbz,
 #                                           Kavita reads the Source folder as a "publisher" layer.
 #   data      → local-path PVC            — H2 database, thumbnails, installed extensions, daily backups.
 #
-# ⚠️ PREREQ on the file server: /data/library/manga must exist and be writable by uid 1000
-#    (already done for Kavita: chown -R 1000:1000 /data/library && chmod -R 775 /data/library).
+# ⚠️ Files are owned media:homelab (2001:2000), dirs 2775 — see docs/runbooks/nas-migration-media.md.
+#    The local-path data volume must be chowned to 2001:2000 too (fsGroup does not apply to local-path).
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -20,8 +20,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"
-    path: /data/library/manga
+    server: "192.168.68.106"             # TrueNAS
+    path: /mnt/tank/media/library/manga  # dataset tank/media
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

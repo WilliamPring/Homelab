@@ -1,21 +1,22 @@
-# Kavita storage — mirrors the Immich/Calibre NFS pattern (file-server LXC 192.168.68.50).
-#   library → /data/library  (manga + comics — one shelf per subfolder)                 — NFS
+# Kavita storage — TrueNAS (192.168.68.106), dataset tank/media (TRaSH layout).
+#   library → /mnt/tank/media/library  (manga + comics — one shelf per subfolder)       — NFS
 #   books   → the Calibre library PVC `calibre-books` (kubernetes/apps/media/calibre/storage.yaml),
 #             mounted READ-ONLY in the Deployment. Not declared here — it's Calibre's.  — NFS
 #   config  → local-path PVC (Kavita's embedded DB: index + reading progress)           — node disk
 #
 # Kavita wants one folder per "library", each with a TYPE. Organize like:
-#   /data/library/manga   → add as a "Manga" library
-#   /data/library/comics  → add as a "Comic" library    (optional)
-#   /books                → add as a "Book" library     (= /data/books, the Calibre library;
-#                           drop new books in /data/books-ingest → CWA imports + tags them)
+#   /library/manga   → add as a "Manga" library
+#   /library/comics  → add as a "Comic" library    (optional)
+#   /books           → add as a "Book" library     (= library/books/calibre, the Calibre library;
+#                      drop new books in library/books/ingest → CWA imports + tags them)
+# The container paths above are what Kavita's DB stores. Never change them: Kavita would treat
+# every series as new and drop reading progress (and the Kindle's KOReader sync history).
 # Inside a Manga library: one folder per series, files inside it. Nothing at the root.
-#   /data/library/manga/Berserk/Berserk v01.cbz
+#   /library/manga/Berserk/Berserk v01.cbz
+# (library/books/ also sits under /library — harmless, no Kavita library points at it.)
 #
-# ⚠️ PREREQ on the file server (under the existing /data export):
-#     mkdir -p /data/library/manga /data/library/comics
-#     chown -R 1000:1000 /data/library && chmod -R 775 /data/library
-# ⚠️ Whatever node Kavita lands on needs nfs-common (like Immich/Calibre).
+# ⚠️ Files are owned media:homelab (2001:2000), dirs 2775 — see docs/runbooks/nas-migration-media.md.
+# ⚠️ Whatever node Kavita lands on needs nfs-common.
 ---
 # ── Library root (NFS) — holds manga + books + comics ─────────────────────────────────
 apiVersion: v1
@@ -31,8 +32,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"        # the file-server LXC (same as Immich/Calibre)
-    path: /data/library
+    server: "192.168.68.106"             # TrueNAS
+    path: /mnt/tank/media/library        # dataset tank/media
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

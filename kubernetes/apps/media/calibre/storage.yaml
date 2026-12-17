@@ -1,12 +1,13 @@
-# Calibre storage — mirrors Immich's NFS pattern (file-server LXC 192.168.68.50).
-#   library → /data/books        (the Calibre library: books + metadata.db)   — NFS
-#   ingest  → /data/books-ingest (drop ebooks here → auto-imported by CWA)     — NFS
-#   config  → local-path PVC     (app.db/settings — SQLite, kept OFF NFS to avoid locking)
+# Calibre storage — TrueNAS (192.168.68.106), dataset tank/media (TRaSH layout).
+#   library → /mnt/tank/media/library/books/calibre  (books + metadata.db)               — NFS
+#   ingest  → /mnt/tank/media/library/books/ingest   (drop ebooks here → CWA imports)    — NFS
+#   config  → local-path PVC  (app.db/settings — SQLite, kept OFF NFS to avoid locking)
 #
-# ⚠️ PREREQ on the file server (Alpine LXC) — these dirs live under the existing /data export:
-#     mkdir -p /data/books /data/books-ingest
-#     chown -R 1000:1000 /data/books /data/books-ingest    (PUID/PGID 1000 below)
-# ⚠️ Whatever node Calibre lands on needs nfs-common (like the Immich worker).
+# metadata.db stores book paths RELATIVE to the library root: move the folder whole, never
+# rename files inside it (rename in CWA instead).
+# ⚠️ Files are owned media:homelab (2001:2000, = PUID/PGID below), dirs 2775 —
+#    see docs/runbooks/nas-migration-media.md.
+# ⚠️ Whatever node Calibre lands on needs nfs-common.
 ---
 # ── Books library (NFS) ─────────────────────────────────────────────────────────────
 apiVersion: v1
@@ -22,8 +23,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"        # the file-server LXC (same as Immich)
-    path: /data/books
+    server: "192.168.68.106"                     # TrueNAS
+    path: /mnt/tank/media/library/books/calibre  # dataset tank/media
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -54,8 +55,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"
-    path: /data/books-ingest
+    server: "192.168.68.106"                     # TrueNAS
+    path: /mnt/tank/media/library/books/ingest   # dataset tank/media
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

@@ -5,7 +5,8 @@ Manga source server: runs Mihon extensions, keeps a library, downloads chapters 
 
 - Manifests: `kubernetes/apps/media/suwayomi/`, namespace `media`, on the 32GB worker
 - Auto-sync allow-list: merging an image bump deploys it without a Sync click
-- Data: H2 DB on local-path. Downloads go to NFS `/data/library/manga/<Source>/<Series>/` (shared with Kavita)
+- Data: H2 DB on local-path. Downloads go to NFS TrueNAS `tank/media/library/manga/<Source>/<Series>/` (shared with Kavita)
+- Runs as `media:homelab` (2001:2000). fsGroup doesn't reach local-path, so the data volume was chowned by hand ([nas-migration-media.md](../runbooks/nas-migration-media.md)).
 - Login: `AUTH_USERNAME` / `AUTH_PASSWORD` inline in `deployment.yaml` (Basic auth, deliberately inline for now). It's the same login for the WebUI and Paperback.
 
 ## Setup

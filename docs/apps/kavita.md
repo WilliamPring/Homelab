@@ -3,12 +3,14 @@
 Reader for manga, comics and ebooks. `https://library.williampring.ca` · LAN `http://<node-ip>:30500`
 
 - Manifests: `kubernetes/apps/media/kavita/`, namespace `media`. On the auto-sync allow-list.
-- `/library` ← NFS `/data/library` (manga, comics). `/books` ← NFS `/data/books`, read-only. CWA owns that folder ([calibre.md](calibre.md)).
+- `/library` ← NFS TrueNAS `tank/media/library` (manga, comics). `/books` ← `tank/media/library/books/calibre`, read-only. CWA owns that folder ([calibre.md](calibre.md)).
+- Runs as `media:homelab` (2001:2000), which owns `tank/media`. Moved off .50 in Dec 2026: [nas-migration-media.md](../runbooks/nas-migration-media.md).
+- Never change the container paths (`/library/...`, `/books`): Kavita's DB stores them, and a change makes every series new (progress and KOReader sync lost).
 - State is on local-path. A rebuild only loses reading progress; a rescan brings back everything else.
 - Manga metadata comes from folder names and `ComicInfo.xml` only (Komf was removed Nov 2026).
 
 ## Setup
-1. On the NFS box: `mkdir -p /data/library/manga /data/library/comics && chown -R 1000:1000 /data/library`
+1. On TrueNAS: `mkdir -p /mnt/tank/media/library/manga /mnt/tank/media/library/comics && chown -R 2001:2000 /mnt/tank/media/library`
 2. Server Settings → Libraries: Manga → `/library/manga`, Comics → `/library/comics`, Books (type Book) → `/books`.
 
 Manga layout: one folder per series, named by the common English title, files inside it, nothing loose at the root.
