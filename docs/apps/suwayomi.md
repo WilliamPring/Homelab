@@ -11,7 +11,7 @@ Manga source server: runs Mihon extensions, keeps a library, downloads chapters 
 ## Setup
 1. Set the credentials in `deployment.yaml`.
 2. Cloudflare DNS: `suwayomi` → master's Tailscale IP, grey cloud. Sync; the first start takes 1–2 min.
-3. WebUI → Browse → Extensions → install only the sources you read (the Keiyoushi repo is preconfigured).
+3. WebUI → Browse → Extensions → install only the sources you read (the Keiyoushi repo is preconfigured via `EXTENSION_STORES`: `…/keiyoushi/extensions/repo/index.pb`).
 4. Settings: global update every 12h, auto-download new chapters on, delete after reading off.
 5. Kavita: if a source folder shows up as a series, add `/library/manga/<Source>` as its own folder in the Manga library.
 
@@ -25,6 +25,9 @@ Suwayomi backs itself up daily into its data volume and keeps 14 (Settings → B
 
 ## Gotchas
 - Hand-copied manga isn't visible in Suwayomi. Read it in Kavita.
+- Every extension says **obsolete**: Suwayomi can't reach its extension repo. Check the `EXTENSION_STORES` URL still
+  answers 200 (`curl -sI <url>`); Keiyoushi moved `index.min.json` → `index.pb` on 2026-12-16. A single obsolete one = that
+  source was dropped from the repo; uninstall it.
 - 401 / login loop: wrong creds, or `AUTH_MODE` was changed in the UI. The env value resets it on restart.
 - Source gives 403 (Cloudflare): add a Byparr Deployment (`ghcr.io/thephaseless/byparr`, port 8191) and set `FLARESOLVERR_ENABLED=true`, `FLARESOLVERR_URL=http://suwayomi-byparr:8191`. It uses about 1 GB RAM.
 - Sync error "PV spec is immutable": sync with Prune. Files are on NFS, so nothing is lost.

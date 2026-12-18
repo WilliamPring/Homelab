@@ -60,8 +60,13 @@ spec:
             - name: DOWNLOAD_AS_CBZ
               value: "true"
             # ── extension repository (Keiyoushi = the maintained Tachiyomi extension index) ─
+            # index.pb is Keiyoushi's official URL since 2026-12-16; the old index.min.json is GONE (404),
+            # and with no reachable repo Suwayomi marks every installed extension "obsolete".
+            #   official URL:  https://github.com/keiyoushi/extensions/blob/repo/README.md  ("Usage")
+            #   removal:       https://github.com/keiyoushi/extensions/commit/a52583db449ea50296a091a23ece4439aa08d490
+            #   .pb accepted:  https://github.com/Suwayomi/Suwayomi-Server-docker#readme  (EXTENSION_STORES example)
             - name: EXTENSION_STORES
-              value: '["https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json"]'
+              value: '["https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"]'
             # ── web UI: the stable Suwayomi-WebUI, self-updating ──────────────────────
             - name: WEB_UI_ENABLED
               value: "true"
