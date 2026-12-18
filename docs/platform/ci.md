@@ -26,7 +26,15 @@ make hooks        # pre-commit hooks, once per clone
 ```
 
 ## Gotchas
-- CI doesn't block merges. `main` has no branch protection, so red still merges. Treat red as a stop anyway.
+- CI blocks PR merges. `main`'s branch protection requires the four `validate` jobs (`manifests …`, `conventions …`,
+  `yamllint`, `renovate.json is valid`) — this is what makes Renovate's automerge safe. Admins can still push straight
+  to `main` (no `enforce_admins`), so a direct push is NOT gated: CI runs after it and only reports.
+- Renamed a job in `validate.yaml`? Update the required checks (repo Settings → Branches) in the same change, or every
+  PR waits forever for a check name that never reports.
+- "Allow auto-merge" is on, so Renovate uses GitHub's native auto-merge: GitHub merges the moment the required checks
+  pass. Never remove the required checks while it is on — GitHub would then merge instantly, red or not.
+- The Renovate job runs the validator with `--strict`: a config that only needs MIGRATING fails it. When a Renovate bump
+  turns this job red, run the same version locally and apply its `newConfig`.
 - Keep the Renovate job's Node at a version Renovate supports (held at 24 in `renovate.json`). On a newer Node, `npx` silently installs an ancient Renovate and the job goes red.
 - kubeconform is checked against a pinned sha256. When Renovate bumps the version, paste the new hash from the release's `CHECKSUMS`.
 - A new check must be broken on purpose once to prove it can go red. One glob once matched nothing and passed for weeks.

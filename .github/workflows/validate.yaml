@@ -9,8 +9,9 @@
 #   lint         yamllint
 #   renovate     renovate.json is valid
 #
-# ⚠️ None of this BLOCKS a merge until `main` has branch protection with these as required
-# checks. Until then CI is advice: a red run still merges. See docs/platform/ci.md.
+# These four job names are REQUIRED checks in `main`'s branch protection: a red or pending run
+# blocks a PR merge (Renovate's included). Renaming a job = update branch protection the same day,
+# or every PR waits forever on a check that no longer exists. See docs/platform/ci.md.
 name: validate
 
 on:

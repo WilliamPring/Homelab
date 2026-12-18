@@ -13,7 +13,9 @@
   "prHourlyLimit": 0,
   "minimumReleaseAge": "3 days",
   "osvVulnerabilityAlerts": true,
-  "dependencyDashboardTitle": "\ud83e\udd16 Renovate Dependency Dashboard",
+  "dependencyDashboard": {
+    "title": "\ud83e\udd16 Renovate Dependency Dashboard"
+  },
   "kubernetes": {
     "managerFilePatterns": [
       "/kubernetes/.+\\.ya?ml$/"
