@@ -39,6 +39,15 @@ env:
   # Update BOTH lines together — Renovate bumps the version, you paste the new hash:
   #   curl -sSL https://github.com/yannh/kubeconform/releases/download/<ver>/CHECKSUMS | grep linux-amd64
   KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  # Helm is PINNED, not the runner image's: the image moved 4.3.2 → 4.3.3 between two runs on
+  # 2026-12-17 and turned `manifests` red with no repo change. Held at 4.3.2 ON PURPOSE (see the
+  # helm rule in renovate.json): 4.3.3 denies remote schema $refs (GHSA-93vf-7wpc-3qjq) and the
+  # immich chart 0.13.4 still has one — immich-app/immich-charts#428. Argo v3.6.6 bundles 4.3.3, so
+  # Argo will fail to render immich until that is fixed; CI on 4.3.2 does NOT catch that.
+  # Update BOTH lines together:  curl -sSL https://get.helm.sh/helm-<ver>-linux-amd64.tar.gz.sha256sum
+  # renovate: datasource=github-releases depName=helm/helm
+  HELM_VERSION: v4.3.2
+  HELM_SHA256: d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983
   # renovate: datasource=pypi depName=yamllint
   YAMLLINT_VERSION: 1.38.0
   # renovate: datasource=npm depName=renovate
@@ -53,6 +62,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false   # don't leave a push-capable token in .git/config
+      - name: Install helm (pinned)
+        run: |
+          set -euo pipefail
+          curl -sSL -o helm.tar.gz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          echo "${HELM_SHA256}  helm.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/helm"
+          tar -xzf helm.tar.gz -C "$RUNNER_TEMP/helm" --strip-components=1 linux-amd64/helm
+          rm helm.tar.gz
+          echo "$RUNNER_TEMP/helm" >> "$GITHUB_PATH"   # ahead of the runner image's helm from the next step on
       - name: Install kubeconform
         run: |
           set -euo pipefail
@@ -61,7 +79,7 @@ jobs:
           echo "${KUBECONFORM_SHA256}  kubeconform.tar.gz" | sha256sum -c -
           sudo tar -xzf kubeconform.tar.gz -C /usr/local/bin kubeconform
           rm kubeconform.tar.gz
-          kubeconform -v; kubectl version --client; helm version --short; ruby -v
+          kubeconform -v; kubectl version --client; command -v helm; helm version --short; ruby -v
       - name: Validate
         run: ./scripts/ci/validate.sh
 

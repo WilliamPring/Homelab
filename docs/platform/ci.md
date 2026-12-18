@@ -33,6 +33,8 @@ make hooks        # pre-commit hooks, once per clone
   PR waits forever for a check name that never reports.
 - "Allow auto-merge" is on, so Renovate uses GitHub's native auto-merge: GitHub merges the moment the required checks
   pass. Never remove the required checks while it is on — GitHub would then merge instantly, red or not.
+- Helm is pinned in `validate.yaml` (`HELM_VERSION` + sha256), not taken from the runner image, which changes under you.
+  Held at 4.3.2 until immich-app/immich-charts#428 is fixed (see `docs/apps/immich.md`).
 - The Renovate job runs the validator with `--strict`: a config that only needs MIGRATING fails it. When a Renovate bump
   turns this job red, run the same version locally and apply its `newConfig`.
 - Keep the Renovate job's Node at a version Renovate supports (held at 24 in `renovate.json`). On a newer Node, `npx` silently installs an ancient Renovate and the job goes red.
