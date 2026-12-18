@@ -40,6 +40,10 @@ The Immich version is `controllers.main.containers.main.image.tag` in `values.ya
 Migrations are one-way. The snapshot and dump are your only rollback. Keep this app on manual sync.
 
 ## Gotchas
+- **Chart 0.13.4 doesn't render on Helm ≥ 4.3.3 / 3.22.2** (Argo v3.6.6 bundles 4.3.3): its `values.schema.json` `$ref`s a
+  remote bjw-s schema, which Helm now denies (GHSA-93vf-7wpc-3qjq). Argo shows a ComparisonError; the running pods are
+  untouched, you just can't sync until a fixed chart ships — immich-app/immich-charts#428. CI is held on Helm 4.3.2
+  meanwhile. When the fixed chart lands: bump it, then lift the Helm hold in `renovate.json`.
 - Forgot the admin password: `sudo k3s kubectl exec -n media deploy/immich-server -- immich-admin reset-admin-password`
 - Changing `immich-db` also needs `ALTER USER immich WITH PASSWORD ...` in Postgres, or the server can't connect.
 - `failed to create .../encoded-video`: NFS write permissions on `/data/images`.

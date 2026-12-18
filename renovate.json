@@ -13,7 +13,9 @@
   "prHourlyLimit": 0,
   "minimumReleaseAge": "3 days",
   "osvVulnerabilityAlerts": true,
-  "dependencyDashboardTitle": "\ud83e\udd16 Renovate Dependency Dashboard",
+  "dependencyDashboard": {
+    "title": "\ud83e\udd16 Renovate Dependency Dashboard"
+  },
   "kubernetes": {
     "managerFilePatterns": [
       "/kubernetes/.+\\.ya?ml$/"
@@ -176,6 +178,16 @@
       "addLabels": [
         "step-by-minor"
       ]
+    },
+    {
+      "description": "Helm in CI is held below 4.3.3: 4.3.3 denies remote schema $refs (GHSA-93vf-7wpc-3qjq) and the immich chart 0.13.4 still carries one, so CI would go red on every PR (manifests is a required check). Lift this hold when an immich chart release closes immich-app/immich-charts#428 — bump the chart, then let this PR through. Argo v3.6.6 already bundles 4.3.3, so until then immich won't render in Argo either.",
+      "matchFileNames": [
+        ".github/workflows/validate.yaml"
+      ],
+      "matchDepNames": [
+        "helm/helm"
+      ],
+      "allowedVersions": "<4.3.3"
     },
     {
       "description": "Node in .github/workflows/validate.yaml only runs the Renovate config validator, so it stays on a Node that Renovate's own package.json engines allows (44.x: ^24.11.0). The bump to Node 26 turned CI red: npx skipped every Renovate that doesn't list 26 and fell back to 37.x, which rejects managerFilePatterns. Raise this when Renovate's engines move to the next Node major.",
