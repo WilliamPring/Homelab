@@ -13,7 +13,7 @@
 #    the edit itself triggers the reconcile that overwrites it. That is why the UI's "Enable
 #    Auto-Sync" toggle appears not to save. Grant auto-sync HERE, then re-apply this file.
 #
-# Why only those four: docs/platform/argocd.md#sync-mode-manual-except-four-apps
+# Which apps auto-sync, and why: docs/platform/argocd.md#sync-mode-manual-except-an-allow-list
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -51,7 +51,10 @@ spec:
   # ⚠️ A merge patch REPLACES lists, so syncOptions must restate CreateNamespace=true.
   templatePatch: |
     {{- $ssa  := has .path.basename (list "cert-manager" "kube-prometheus-stack" "external-secrets") }}
-    {{- $auto := has .path.basename (list "searxng" "kavita" "suwayomi" "immich-public-proxy") }}
+    {{- $auto := has .path.basename (list
+          "searxng" "degoog" "homepage" "karakeep" "wealthfolio"
+          "kavita" "suwayomi" "immich-public-proxy"
+          "kube-prometheus-stack" "loki" "alloy") }}
     {{- if or $ssa $auto }}
     spec:
       syncPolicy:

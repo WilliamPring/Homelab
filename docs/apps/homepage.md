@@ -2,7 +2,7 @@
 
 The dashboard. `https://home.williampring.ca`. Every app with a UI gets a tile.
 
-- Manifests: `kubernetes/apps/apps/homepage/`, namespace `apps`. No storage.
+- Manifests: `kubernetes/apps/apps/homepage/`, namespace `apps`. No storage. On the auto-sync allow-list: merging deploys, so add any new OpenBao key before merging.
 - Config: one file per Homepage config in `config/` (`settings`, `services`, `widgets`, `bookmarks`, `kubernetes`, `custom.css`), turned into a ConfigMap by `configMapGenerator`.
 - Secret: OpenBao `homelab/homepage` → widget API keys (all `optional: true`, so the pod starts without them)
 - RBAC: read-only ClusterRole `homepage` (get/list on namespaces, pods, nodes, ingresses, metrics) in `rbac.yaml`.

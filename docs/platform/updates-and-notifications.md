@@ -1,12 +1,24 @@
 # Updates and notifications
 
-Renovate opens PRs, you merge, Argo shows OutOfSync, Bark tells your phone, you click Sync. Nothing merges or deploys by itself.
+Two paths:
+- **Auto-deploy apps** (the Argo auto-sync allow-list, see [argocd](argocd.md), minus wealthfolio and suwayomi): Renovate merges non-major bumps itself, Argo deploys, Bark tells you it happened.
+- **wealthfolio, suwayomi**: auto-sync but no automerge. You review the PR; merging deploys.
+- **Everything else**: Renovate opens PRs, you merge, Argo shows OutOfSync, Bark tells your phone, you click Sync.
 
 ## Renovate (`renovate.json`)
 - Runs Monday before 9am (Vancouver). Security fixes any time, label `security`.
 - Waits 3 days after a release (`minimumReleaseAge`).
-- No automerge. Stateless patch/digest bumps (homepage, searxng, degoog, busybox) come as one grouped PR, label `low-risk`.
-- immich, kavita, calibre get label `⚠️ db-migration`: read the notes, back up, then merge.
+- Automerge only for the auto-sync allow-list (minus two), and never for majors. The rule, in order:
+  1. The file is in an allow-listed app's directory, and the app is not wealthfolio (no backup, DB migrations) or
+     suwayomi (preview builds). The rule is by file, so busybox automerges in degoog but not in qbittorrent.
+  2. The update is minor, patch, digest or pin. Majors get a normal PR with `⚠️ major`.
+  3. It is at least 3 days old, and CI (`validate`) is green. Red or pending CI = no merge; the PR waits for you.
+  Automerged PRs carry label `automerge`, so the PR history shows what went in without you.
+- Stateless patch/digest bumps come grouped: `auto-deploy stateless patch updates` (homepage, searxng, degoog; automerges)
+  and `stateless patch updates` (gatus, qbittorrent's busybox; label `low-risk`, you merge). They are split because a
+  group automerges only if every update in it may.
+- immich, kavita, calibre, wealthfolio get label `⚠️ db-migration`. immich/calibre/wealthfolio: read the notes, back up, then merge.
+  kavita automerges, so for it the label is a heads-up after the fact.
 - Changes under `kubernetes/bootstrap/argocd/` get label `argocd`: merge, then re-apply Argo by hand.
 - Only pinned versions are visible. `:latest` or `"*"` = no PRs.
 - PR missing? Check the "Renovate Dependency Dashboard" issue on GitHub.

@@ -4,12 +4,17 @@ This repo is a personal k3s homelab, deployed by Argo CD from git. Read this bef
 
 ## Ground rules
 - **Never run `git commit` or `git push`.** The owner does all git operations.
-- **Almost nothing deploys by itself.** Argo sync is MANUAL for every app except a four-app allow-list
-  (`searxng`, `kavita`, `suwayomi`, `immich-public-proxy`); Renovate never automerges. Do not add
-  `automated:` sync policies to any other app. An app is INELIGIBLE if it has an `externalsecret.yaml`
-  (manual sync is the pause that lets you add the key to OpenBao first), a Helm chart (`appVersion` rides
-  along), or a documented data migration (immich, calibre); bark/gatus stay manual because they are the
-  alerting. The allow-list lives in `kubernetes/bootstrap/apps.yaml` → `templatePatch`, and changing it
+- **Merging is deploying for the allow-listed apps; everything else is MANUAL sync.** Allow-list:
+  `searxng`, `degoog`, `homepage`, `karakeep`, `wealthfolio`, `kavita`, `suwayomi`, `immich-public-proxy`,
+  `kube-prometheus-stack`, `loki`, `alloy`. Renovate also AUTOMERGES non-major bumps (CI green + 3-day release age)
+  for those apps EXCEPT `wealthfolio` (no backup, DB migrations) and `suwayomi` (on preview builds): nobody reviews
+  them, a major is still a reviewed PR. Every other app: no automerge. The automerge list in `renovate.json` must
+  only ever contain allow-listed apps; change both files together.
+  Do not add `automated:` to any other app. Stay MANUAL: a documented data migration with no rollback
+  (immich, immich-prereqs, calibre, actual), the independent alerting path (bark, gatus), VPN locks
+  (qbittorrent), and the cluster plumbing every app depends on (cert-manager, external-secrets and their
+  stores). For an allow-listed app with an `externalsecret.yaml`, a new key goes into OpenBao BEFORE the
+  merge, not before the sync. The allow-list lives in `kubernetes/bootstrap/apps.yaml` → `templatePatch`, and changing it
   means re-applying that file by hand. Never grant auto-sync from the Argo UI — it does not stick.
 - **Pin everything.** Image tags, chart versions, tool versions. `latest` and `"*"` are invisible to Renovate.
   A Helm chart that also picks the APP version (its `appVersion`) gets the app's image tag pinned in `values.yaml`

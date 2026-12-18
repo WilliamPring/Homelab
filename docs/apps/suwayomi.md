@@ -4,7 +4,7 @@ Manga source server: runs Mihon extensions, keeps a library, downloads chapters 
 `https://suwayomi.williampring.ca` · LAN `http://192.168.68.62:30456`
 
 - Manifests: `kubernetes/apps/media/suwayomi/`, namespace `media`, on the 32GB worker
-- Auto-sync allow-list: merging an image bump deploys it without a Sync click
+- Auto-sync allow-list: merging an image bump deploys it without a Sync click. Not automerged: the pin is a PREVIEW build (plain `vX.Y.Z` tags are previews, `-stable` tags are stable), so read each bump before merging
 - Data: H2 DB on local-path. Downloads go to NFS `/data/library/manga/<Source>/<Series>/` (shared with Kavita)
 - Login: `AUTH_USERNAME` / `AUTH_PASSWORD` inline in `deployment.yaml` (Basic auth, deliberately inline for now). It's the same login for the WebUI and Paperback.
 

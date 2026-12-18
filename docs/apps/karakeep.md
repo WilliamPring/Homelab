@@ -2,7 +2,7 @@
 
 Bookmarks that keep an archived copy of each page (formerly called Hoarder). `https://karakeep.williampring.ca` (Tailscale), LAN `http://<node-LAN-IP>:30300`.
 
-- Manifests: `kubernetes/apps/apps/karakeep/`, namespace `apps`. Not pinned to the 32GB node.
+- Manifests: `kubernetes/apps/apps/karakeep/`, namespace `apps`. Not pinned to the 32GB node. On the auto-sync allow-list: merging deploys, so add any new OpenBao key before merging.
 - One pod, three containers talking on `127.0.0.1`: karakeep `:3000`, headless chrome `:9222`, meilisearch `:7700`.
   Only `:3000` is in the Service. Never expose 9222 (remote code execution) or 7700.
 - Storage: `/data` on NFS `/data/karakeep` (DB + archived pages, precious). `/meili_data` on local-path (search index, rebuildable).

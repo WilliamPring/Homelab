@@ -3,7 +3,7 @@
 Metrics, logs and pod alerts. Gatus checks whether a URL answers; this checks Kubernetes itself (crash loops, OOMKills, not-Ready pods). Keep both.
 
 - URL: `https://grafana.williampring.ca` (Tailscale only)
-- Manifests: `kubernetes/apps/monitoring/{kube-prometheus-stack,loki,alloy}/` (three Argo apps, charts pinned in each `kustomization.yaml`)
+- Manifests: `kubernetes/apps/monitoring/{kube-prometheus-stack,loki,alloy}/` (three Argo apps, charts pinned in each `kustomization.yaml`). All three auto-sync: merging a chart bump deploys it, so read its release notes first.
 - Storage: local-path on the worker, not backed up. Prometheus 20Gi (15 days), Loki 10Gi (14 days), Grafana 2Gi, Alertmanager 1Gi.
 - Secret: OpenBao `homelab/grafana` → `admin-user`, `admin-password`
 - Alerts: Alertmanager → `bark-relay` (small Python translator, `bark-relay.py`) → Bark

@@ -2,7 +2,7 @@
 
 Search aggregator with plugins, running next to [SearXNG](searxng.md) to compare. `https://search.williampring.ca` · LAN `http://<node-ip>:30882`
 
-- Manifests: `kubernetes/apps/apps/degoog/`, namespace `apps`. Container port 4444 → NodePort 30882.
+- Manifests: `kubernetes/apps/apps/degoog/`, namespace `apps`. Container port 4444 → NodePort 30882. On the auto-sync allow-list: merging deploys, so add any new OpenBao key before merging.
 - Cache: the external Valkey `192.168.68.103`, as its own ACL user `degoog`
 - State: 2Gi local-path PVC `degoog-data` → `/app/data`. The `fix-perms` initContainer chowns it to 1000.
 - Secret: OpenBao `homelab/degoog` → `DEGOOG_SETTINGS_PASSWORDS` (the settings UI password), `DEGOOG_VALKEY_URL`

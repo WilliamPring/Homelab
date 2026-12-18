@@ -32,12 +32,26 @@ Then set your own (`argocd account update-password`, or patch `argocd-secret` wi
 - Deleting a directory removes the Application but leaves its pods running. Clean up by hand.
 - Hand edits to a generated Application get reverted. Change git or `templatePatch`.
 
-## Sync mode: manual, except four apps
-Auto-sync allow-list, in `apps.yaml` → `templatePatch`: `searxng`, `kavita`, `suwayomi`, `immich-public-proxy`.
-They get `automated: {}` only: no `prune`, no `selfHeal`.
+## Sync mode: manual, except an allow-list
+Auto-sync allow-list, in `apps.yaml` → `templatePatch`:
+`searxng`, `degoog`, `homepage`, `karakeep`, `wealthfolio`, `kavita`, `suwayomi`, `immich-public-proxy`,
+`kube-prometheus-stack`, `loki`, `alloy`.
+They get `automated: {}` only: no `prune`, no `selfHeal`. **Merging deploys.** Renovate also automerges their non-major
+bumps — except `wealthfolio` and `suwayomi` (see [updates-and-notifications](updates-and-notifications.md)) — so a minor
+or patch release reaches the cluster with no human step; majors still wait for you. Adding or removing an app here?
+Check `renovate.json`'s automerge rule in the same change.
 
-An app is ineligible if it has an `externalsecret.yaml` (the manual sync is your pause to add the key to OpenBao first),
-a Helm chart (`appVersion` moves the image), or a data migration (immich, calibre). `bark` and `gatus` stay manual because they are the alerting.
+Stays manual:
+- Data migration with no way back: `immich`, `immich-prereqs`, `calibre`, `actual` (export first, then sync).
+- The independent alerting path: `bark`, `gatus`. If an auto-deploy breaks the Grafana stack, Gatus still pages.
+- `qbittorrent` (the VPN leak locks deserve a look at the live diff).
+- Plumbing every app needs: `cert-manager`, `cert-manager-issuer`, `external-secrets`, `external-secrets-store`.
+
+Rules for the allow-listed apps:
+- `externalsecret.yaml`: add the key to OpenBao **before merging**. ESO writes nothing until every listed key exists.
+- Helm charts (`kube-prometheus-stack`, `loki`, `alloy`): a chart bump also moves the app image (`appVersion`).
+  Read the chart's release notes in the Renovate PR, especially for majors (CRD changes) — merge is the deploy.
+- No prune: a removed resource (e.g. an old hashed Homepage ConfigMap) leaves the app OutOfSync until you Sync with Prune.
 
 To change the list: edit `templatePatch`, then `sudo k3s kubectl apply -f kubernetes/bootstrap/apps.yaml`.
 The UI's "Enable Auto-Sync" toggle won't stick; the ApplicationSet overwrites it within a second.

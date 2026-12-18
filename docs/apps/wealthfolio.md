@@ -2,7 +2,7 @@
 
 Portfolio tracker. `https://wealthfolio.williampring.ca` (Tailscale only).
 
-- Manifests: `kubernetes/apps/apps/wealthfolio/`, namespace `apps`
+- Manifests: `kubernetes/apps/apps/wealthfolio/`, namespace `apps`. On the auto-sync allow-list: merging deploys, so add any new OpenBao key before merging. Not automerged: Renovate PRs wait for your review (no backup, DB migrations).
 - Storage: SQLite on a local-path PVC. Not NFS, because SQLite's WAL mode breaks on network filesystems. **Not backed up.**
 - Secret: OpenBao `homelab/wealthfolio` → `WF_SECRET_KEY`, `WF_AUTH_PASSWORD_HASH`
 

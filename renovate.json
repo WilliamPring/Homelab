@@ -100,7 +100,7 @@
       ]
     },
     {
-      "description": "DB-migration-sensitive apps: never automerge, flag clearly (Immich chart+image+postgres, Kavita, Calibre, Wealthfolio). Each migrates its database on start — a bad bump touches the data, so it never rides in a group.",
+      "description": "DB-migration-sensitive apps: flag clearly (Immich chart+image+postgres, Kavita, Calibre, Wealthfolio). Immich, Calibre and Wealthfolio never automerge; Kavita does (non-major), so for it the label is an after-the-fact heads-up. Each migrates its database on start — a bad bump touches the data, so it never rides in a group.",
       "matchPackageNames": [
         "/immich/",
         "/kavita/",
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "description": "Stateless apps: PATCH + DIGEST bumps land in ONE weekly PR so there is a single thing to read on Monday. Never automerged \u2014 you review, you merge, you Sync.",
+      "description": "Stateless apps: PATCH + DIGEST bumps land in ONE weekly PR so there is a single thing to read on Monday. The allow-listed apps among them are split out by the next two rules; what stays here (gatus, qBittorrent's busybox) is reviewed, merged and Synced by you.",
       "matchPackageNames": [
         "ghcr.io/gethomepage/homepage",
         "searxng/searxng",
@@ -129,6 +129,44 @@
       "addLabels": [
         "low-risk"
       ]
+    },
+    {
+      "description": "AUTOMERGE = the Argo auto-sync allow-list MINUS wealthfolio (no backup + DB migrations on upgrade) and suwayomi (pinned to PREVIEW builds until it moves to -stable). Those two still auto-sync, so their PR review is the pause. For these apps merge already means deploy (kubernetes/bootstrap/apps.yaml → templatePatch), so Renovate merges non-major bumps itself once CI is green and the 3-day minimumReleaseAge has passed; Argo deploys and Bark reports it. Majors are NOT automerged — they still come as a reviewed PR. Scoped by FILE, not package, so a shared image (busybox) automerges only where it is used by an allow-listed app. Every app here must also be on the allow-list in apps.yaml (otherwise a merge would just sit OutOfSync).",
+      "matchFileNames": [
+        "kubernetes/apps/apps/searxng/**",
+        "kubernetes/apps/apps/degoog/**",
+        "kubernetes/apps/apps/homepage/**",
+        "kubernetes/apps/apps/karakeep/**",
+        "kubernetes/apps/media/kavita/**",
+        "kubernetes/apps/media/immich-public-proxy/**",
+        "kubernetes/apps/monitoring/kube-prometheus-stack/**",
+        "kubernetes/apps/monitoring/loki/**",
+        "kubernetes/apps/monitoring/alloy/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "automerge": true,
+      "addLabels": [
+        "automerge"
+      ]
+    },
+    {
+      "description": "The allow-listed stateless apps get their OWN weekly group, split out of 'stateless patch updates'. Renovate automerges a branch only if EVERY update in it may automerge, so leaving them grouped with gatus (manual) and qBittorrent's busybox would block the whole group forever.",
+      "matchFileNames": [
+        "kubernetes/apps/apps/searxng/**",
+        "kubernetes/apps/apps/degoog/**",
+        "kubernetes/apps/apps/homepage/**"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "digest"
+      ],
+      "groupName": "auto-deploy stateless patch updates"
     },
     {
       "description": "qBittorrent is pinned to LinuxServer's IMMUTABLE tag (5.3.0_v2.1.2-ls485) rather than the moving '5.3.0', so the default docker/semver versioning can't read it. Groups: app version, then the LSIO rebuild number as 'build'. The libtorrent part (_v2.1.2) is matched but not captured \u2014 it tracks the app version anyway. Scoped to qbittorrent on purpose: Kavita's LSIO tags are a different shape (version-vX.Y.Z.W).",

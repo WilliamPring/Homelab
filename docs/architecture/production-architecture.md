@@ -4,7 +4,7 @@ How a production cluster would differ, and what's worth learning next. Some simp
 
 | Area | Here | Production |
 |---|---|---|
-| App delivery | Argo CD + ApplicationSet, manual sync (four apps auto) | GitOps, usually auto-sync |
+| App delivery | Argo CD + ApplicationSet, manual sync (an allow-list auto-syncs) | GitOps, usually auto-sync |
 | Nodes | Hand-installed Debian + Ansible | cloud-init, or an immutable OS like Talos |
 | Control plane | One master | 3+ for HA |
 | Secrets | OpenBao + External Secrets | Same idea (Vault/ESO), or SOPS / Sealed Secrets |
