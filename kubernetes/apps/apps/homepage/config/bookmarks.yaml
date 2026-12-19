@@ -63,11 +63,6 @@
           href: http://192.168.68.63:30083
           description: 192.168.68.63:30083
 
-    - Karakeep:
-        - abbr: "KRK"
-          href: http://192.168.68.63:30300
-          description: 192.168.68.63:30300
-
     - Suwayomi:
         - abbr: "SUW"
           href: http://192.168.68.63:30456
@@ -77,11 +72,6 @@
         - abbr: "KAV"
           href: http://192.168.68.63:30500
           description: 192.168.68.63:30500
-
-    - Actual:
-        - abbr: "ACT"
-          href: http://192.168.68.63:30506
-          description: 192.168.68.63:30506
 
     - SearXNG:
         - abbr: "SRX"

@@ -63,9 +63,6 @@ spec:
             - name: HOMEPAGE_VAR_SUWAYOMI_PASSWORD
               valueFrom:
                 secretKeyRef: { name: homepage-secret, key: HOMEPAGE_VAR_SUWAYOMI_PASSWORD, optional: true }
-            - name: HOMEPAGE_VAR_KARAKEEP_KEY
-              valueFrom:
-                secretKeyRef: { name: homepage-secret, key: HOMEPAGE_VAR_KARAKEEP_KEY, optional: true }
             - name: HOMEPAGE_VAR_ARGOCD_KEY
               valueFrom:
                 secretKeyRef: { name: homepage-secret, key: HOMEPAGE_VAR_ARGOCD_KEY, optional: true }

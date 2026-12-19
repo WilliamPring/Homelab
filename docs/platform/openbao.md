@@ -113,7 +113,6 @@ systemctl restart openbao && sleep 3 && bao status | grep -E 'Sealed|Initialized
 ## Known debt
 - Suwayomi's login and the Bark device key are still inline in git. That's the owner's choice while testing. Leave them unless asked.
 - `sops-age` Secret in `argocd` is unused: `sudo k3s kubectl -n argocd delete secret sops-age`.
-- Karakeep's two values were once cleartext in git history. Rotate them with `bao kv patch` + restart.
 
 ## Gotchas
 - `Vault is sealed`: auto-unseal didn't run. `systemctl status openbao`, `journalctl -u openbao`, or unseal by hand.

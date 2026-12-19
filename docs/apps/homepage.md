@@ -41,10 +41,9 @@ Also add the app to Gatus (Gatus checks the edge, Homepage checks in-cluster). I
 | `HOMEPAGE_VAR_KAVITA_KEY` | Kavita → Settings → Account → API Key |
 | `HOMEPAGE_VAR_CALIBRE_USERNAME` / `_PASSWORD` | a low-privilege Calibre-Web user |
 | `HOMEPAGE_VAR_SUWAYOMI_USERNAME` / `_PASSWORD` | the login in `suwayomi/deployment.yaml` |
-| `HOMEPAGE_VAR_KARAKEEP_KEY` | Karakeep → User Settings → API Keys |
 | `HOMEPAGE_VAR_ARGOCD_KEY` | token for the read-only `homepage` account (below) |
 
-All nine keys must exist or ESO writes nothing. Use `unset` as a placeholder. After changing one: force-sync the ExternalSecret, then `rollout restart deploy/homepage`.
+All eight keys must exist or ESO writes nothing. Use `unset` as a placeholder. After changing one: force-sync the ExternalSecret, then `rollout restart deploy/homepage`.
 
 Argo token: the `homepage` account is in `kubernetes/bootstrap/argocd/` (`argocd-cm-patch.yaml`, `argocd-rbac-cm.yaml`). Argo doesn't sync bootstrap files, so:
 ```bash

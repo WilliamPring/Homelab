@@ -5,13 +5,13 @@ This repo is a personal k3s homelab, deployed by Argo CD from git. Read this bef
 ## Ground rules
 - **Never run `git commit` or `git push`.** The owner does all git operations.
 - **Merging is deploying for the allow-listed apps; everything else is MANUAL sync.** Allow-list:
-  `searxng`, `degoog`, `homepage`, `karakeep`, `wealthfolio`, `kavita`, `suwayomi`, `immich-public-proxy`,
+  `searxng`, `degoog`, `homepage`, `wealthfolio`, `kavita`, `suwayomi`, `immich-public-proxy`,
   `kube-prometheus-stack`, `loki`, `alloy`. Renovate also AUTOMERGES non-major bumps (CI green + 3-day release age)
   for those apps EXCEPT `wealthfolio` (no backup, DB migrations) and `suwayomi` (on preview builds): nobody reviews
   them, a major is still a reviewed PR. Every other app: no automerge. The automerge list in `renovate.json` must
   only ever contain allow-listed apps; change both files together.
   Do not add `automated:` to any other app. Stay MANUAL: a documented data migration with no rollback
-  (immich, immich-prereqs, calibre, actual), the independent alerting path (bark, gatus), VPN locks
+  (immich, immich-prereqs, calibre), the independent alerting path (bark, gatus), VPN locks
   (qbittorrent), and the cluster plumbing every app depends on (cert-manager, external-secrets and their
   stores). For an allow-listed app with an `externalsecret.yaml`, a new key goes into OpenBao BEFORE the
   merge, not before the sync. The allow-list lives in `kubernetes/bootstrap/apps.yaml` → `templatePatch`, and changing it

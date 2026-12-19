@@ -26,7 +26,7 @@ Metrics, logs and pod alerts. Gatus checks whether a URL answers; this checks Ku
 ## Where to look
 - Dashboards → Homelab apps: every app's CPU, RAM, restarts. **RAM % of limit near 100% = next OOMKill**; raise `limits.memory`.
 - Dashboards → App logs: logs from before a restart, plus Kubernetes events (OOMKilling, BackOff).
-- Explore → Loki: `{namespace="apps", app="karakeep"} |= "error"`
+- Explore → Loki: `{namespace="apps", app="wealthfolio"} |= "error"`
 - Alerting → Silences: mute something for a while.
 - To change the Homelab apps dashboard: edit in Grafana, Export → JSON over `dashboard-apps.json`, sync. UI-only edits get overwritten.
 
