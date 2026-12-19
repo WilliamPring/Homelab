@@ -100,12 +100,13 @@
       ]
     },
     {
-      "description": "DB-migration-sensitive apps: flag clearly (Immich chart+image+postgres, Kavita, Calibre, Wealthfolio). Immich, Calibre and Wealthfolio never automerge; Kavita does (non-major), so for it the label is an after-the-fact heads-up. Each migrates its database on start — a bad bump touches the data, so it never rides in a group.",
+      "description": "DB-migration-sensitive apps: flag clearly (Immich chart+image+postgres, Kavita, Calibre, Wealthfolio, Navidrome). Immich, Calibre and Wealthfolio never automerge; Kavita does (non-major), so for it the label is an after-the-fact heads-up. Each migrates its database on start — a bad bump touches the data, so it never rides in a group.",
       "matchPackageNames": [
         "/immich/",
         "/kavita/",
         "/calibre-web-automated/",
-        "/wealthfolio/"
+        "/wealthfolio/",
+        "/navidrome/"
       ],
       "addLabels": [
         "\u26a0\ufe0f db-migration"
