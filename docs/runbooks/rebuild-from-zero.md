@@ -15,6 +15,6 @@
 7. Sync the rest. Immich order: `immich-prereqs` → `immich` → `immich-public-proxy`. Then each app's doc for first-run steps.
 8. Phone: Bark device key, Paperback/Aidoku, Kindle (see the app docs).
 
-Not in git, recreate by hand: Cloudflare DNS records (A → master Tailscale IP, grey cloud), NFS folders owned 1000:1000, Valkey ACL users, the OpenBao unseal key (password manager).
+Cloudflare is outside the cluster, so a rebuild doesn't touch it: the wildcard `*` record and the Access apps are in `opentofu/cloudflare/` (if the master's Tailscale IP changed, update `master_tailscale_ip` and `make tofu-apply`; `docs/platform/opentofu.md`). Not in git, recreate by hand: other Cloudflare DNS records (per-app A → master Tailscale IP, grey cloud), NFS folders owned 1000:1000, Valkey ACL users, the OpenBao unseal key (password manager).
 
 Done when `k get applications -n argocd` is all Synced/Healthy, `k get certificate -A` all READY, and `https://status.williampring.ca` is green.

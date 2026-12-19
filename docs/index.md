@@ -15,6 +15,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `platform/updates-and-notifications.md`: Renovate, plus Argo/Proxmox → Bark.
 - `platform/ci.md`: GitHub Actions checks and `make check`.
 - `platform/redis.md`: shared Valkey on .103, one ACL user per app.
+- `platform/opentofu.md`: Cloudflare as code (Access apps, wildcard DNS), state in R2, applied by hand.
 
 ## Apps
 - Media: `apps/immich.md`, `apps/kavita.md`, `apps/calibre.md`, `apps/suwayomi.md`, `apps/kindle.md`, `apps/qbittorrent.md`

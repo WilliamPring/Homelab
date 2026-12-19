@@ -1,0 +1,50 @@
+# shellcheck shell=bash
+# scripts/tofu-env.sh — load the OpenTofu credentials from OpenBao into THIS shell.
+#
+#   source scripts/tofu-env.sh        # bash or zsh, from anywhere inside the repo
+#   make tofu-plan                    # then plan / apply (docs/platform/opentofu.md)
+#
+# SOURCE it, don't run it: a script can't set variables in the shell that started it.
+# Values come from OpenBao operator/opentofu: a separate KV mount, NOT homelab/, because ESO's
+# policy reads all of homelab/* and the cluster has no business holding the Cloudflare token.
+# They only live in this shell's environment: never in a file, never on a command line. Close the terminal (or `unset` them) when done.
+#
+#   CLOUDFLARE_API_TOKEN   the Cloudflare provider's token (Access + DNS, this zone only)
+#   AWS_ACCESS_KEY_ID      R2 S3 key for the state bucket (the s3 backend reads these names)
+#   AWS_SECRET_ACCESS_KEY
+#   TF_VAR_state_passphrase  encrypts the state and plans (var.state_passphrase)
+#
+# Needs: the `bao` CLI and a route to OpenBao (LAN or Tailscale). Logs in with userpass if
+# BAO_TOKEN isn't set already. Settings: BAO_ADDR (default https://192.168.68.91:8200),
+# BAO_USER (default william), BAO_CACERT (default: the CA from the repo's ESO store ConfigMap).
+
+_tofu_env() {
+  # all locals declared once: zsh prints a variable that `local` re-declares in a loop
+  local root ca field value
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "tofu-env: run this inside the Homelab repo" >&2; return 1; }
+  command -v bao >/dev/null 2>&1 || { echo "tofu-env: install the bao CLI first (brew install openbao)" >&2; return 1; }
+
+  export BAO_ADDR="${BAO_ADDR:-https://192.168.68.91:8200}"
+  if [ -z "${BAO_CACERT:-}" ]; then
+    # OpenBao's cert is self-signed; trust exactly it, not "skip verify". Same source as
+    # scripts/openbao-import.sh: the PEM under `ca.crt: |` in the ESO store's ConfigMap.
+    ca="${TMPDIR:-/tmp}/openbao-ca.$$.pem"
+    sed -n '/^  ca\.crt: |/,$p' "$root/kubernetes/apps/external-secrets/external-secrets-store/openbao-ca.yaml" \
+      | tail -n +2 | sed 's/^    //' > "$ca"
+    export BAO_CACERT="$ca"
+  fi
+
+  if [ -z "${BAO_TOKEN:-}" ]; then
+    BAO_TOKEN=$(bao login -method=userpass -token-only username="${BAO_USER:-william}") || { echo "tofu-env: OpenBao login failed" >&2; return 1; }
+    export BAO_TOKEN
+  fi
+
+  for field in CLOUDFLARE_API_TOKEN AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY TF_VAR_state_passphrase; do
+    value=$(bao kv get -field="$field" operator/opentofu) || { echo "tofu-env: operator/opentofu has no $field (docs/platform/opentofu.md, step 5)" >&2; return 1; }
+    export "$field=$value"
+  done
+  echo "tofu-env: loaded CLOUDFLARE_API_TOKEN, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, TF_VAR_state_passphrase"
+}
+
+_tofu_env
+unset -f _tofu_env

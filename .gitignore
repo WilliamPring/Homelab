@@ -33,3 +33,13 @@ ansible/ansible.log
 
 # kustomize `helmCharts:` downloads charts next to the kustomization when rendering locally
 kubernetes/**/charts/
+
+# OpenTofu (opentofu/). State is remote (R2) and encrypted; never commit a local copy, a saved
+# plan (it embeds values) or the personal tfvars. DO commit .terraform.lock.hcl (provider hashes).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+backend.hcl
+crash.log

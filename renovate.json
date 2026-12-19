@@ -64,6 +64,18 @@
       "matchStrings": [
         "#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+)\\s+depName=(?<depName>[^\\s]+)(\\s+versioning=(?<versioning>[a-z-]+))?\\s*\\n\\s*[A-Z_]+:?\\s*[=:]?\\s*\"?(?<currentValue>v?\\d+\\.\\d+\\.\\d+)\"?"
       ]
+    },
+    {
+      "description": "OpenTofu's own version in opentofu/*/versions.tf (required_version, an exact pin). Renovate's terraform manager would read that line as a TERRAFORM version and offer HashiCorp releases, so it is disabled for required_version (packageRules) and tracked here instead, against OpenTofu's releases. Grouped with OPENTOFU_VERSION in the CI workflow so both move in one PR.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^opentofu/.+/versions\\.tf$/"
+      ],
+      "matchStrings": [
+        "required_version\\s*=\\s*\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "opentofu/opentofu",
+      "datasourceTemplate": "github-releases"
     }
   ],
   "vulnerabilityAlerts": {
@@ -84,7 +96,8 @@
         "kubernetes",
         "helmv3",
         "helm-values",
-        "custom.regex"
+        "custom.regex",
+        "terraform"
       ],
       "addLabels": [
         "dependencies"
@@ -236,6 +249,23 @@
         "node"
       ],
       "allowedVersions": "<25"
+    },
+    {
+      "description": "opentofu/: the terraform manager reads required_version as a HashiCorp Terraform version. OpenTofu's version is tracked by the opentofu custom manager instead, so this dep type is off.",
+      "matchManagers": [
+        "terraform"
+      ],
+      "matchDepTypes": [
+        "required_version"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "OpenTofu: the CLI pin in CI and required_version in opentofu/*/versions.tf move together (tofu init refuses a mismatch). Never automerged: you run tofu plan/apply by hand after merging, like the Cloudflare provider bumps.",
+      "matchDepNames": [
+        "opentofu/opentofu"
+      ],
+      "groupName": "opentofu"
     }
   ],
   "automerge": false
