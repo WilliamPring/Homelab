@@ -21,6 +21,20 @@ render:          ## render one kustomize app dir: make render APP=kubernetes/app
 	@test -n "$(APP)" || { echo "usage: make render APP=<dir with kustomization.yaml>"; exit 2; }
 	kubectl kustomize $(APP)
 
+TOFU_DIR := opentofu/cloudflare
+
+tofu-check:      ## opentofu/: fmt + validate, no credentials (what CI runs)
+	tofu fmt -check -recursive opentofu
+	cd $(TOFU_DIR) && tofu init -backend=false -input=false >/dev/null && tofu validate
+
+tofu-plan:       ## plan Cloudflare changes. First: source scripts/tofu-env.sh (docs/platform/opentofu.md)
+	@test -n "$$CLOUDFLARE_API_TOKEN" || { echo "run: source scripts/tofu-env.sh"; exit 2; }
+	cd $(TOFU_DIR) && tofu init -input=false && tofu plan -out=cloudflare.tfplan
+
+tofu-apply:      ## apply the plan tofu-plan saved (only what you reviewed)
+	@test -n "$$CLOUDFLARE_API_TOKEN" || { echo "run: source scripts/tofu-env.sh"; exit 2; }
+	cd $(TOFU_DIR) && tofu apply cloudflare.tfplan && rm -f cloudflare.tfplan
+
 hooks:           ## install the pre-commit hooks (once per clone)
 	pre-commit install --hook-type pre-commit --hook-type pre-push
 
@@ -36,4 +50,4 @@ diag:            ## run the read-only Argo diagnostic on the master and fetch it
 # CLI (docs/platform/openbao.md). `make conventions` still checks that every secretKeyRef in a
 # Deployment matches a key some ExternalSecret declares — key NAMES are in git on purpose.
 
-.PHONY: help lint validate conventions check render hooks diag
+.PHONY: help lint validate conventions check render hooks diag tofu-check tofu-plan tofu-apply
