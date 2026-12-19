@@ -132,6 +132,12 @@ data:
         interval: 1m
         conditions: ["[STATUS] == 200"]
         alerts: [{ type: custom }]
+      - name: Pocket ID
+        group: apps
+        url: "http://pocket-id.apps.svc.cluster.local:1411/healthz"   # public, answers 204
+        interval: 1m
+        conditions: ["[STATUS] < 300"]
+        alerts: [{ type: custom }]
       - name: Immich Public Proxy
         group: apps
         url: "http://immich-public-proxy.media.svc.cluster.local:3000/share/healthcheck"
@@ -257,6 +263,12 @@ data:
         url: "https://wealthfolio.williampring.ca/api/v1/healthz"
         interval: 5m
         conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: id.williampring.ca
+        group: edge
+        url: "https://id.williampring.ca/healthz"
+        interval: 5m
+        conditions: ["[STATUS] < 300", "[CERTIFICATE_EXPIRATION] > 168h"]
         alerts: [{ type: custom }]
       # Argo CD's public front door. Unlike every other edge check this one does NOT go
       # through Traefik or a cert-manager cert — it is NPMplus + a Cloudflare tunnel, with

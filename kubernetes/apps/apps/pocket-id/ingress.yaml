@@ -1,0 +1,28 @@
+# https://id.williampring.ca — Tailscale-only (DNS: id → A → master Tailscale IP, grey cloud).
+# Must equal APP_URL in deployment.yaml: passkeys are bound to this exact origin.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pocket-id
+  namespace: apps
+  labels:
+    app: pocket-id
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - id.williampring.ca
+      secretName: pocket-id-tls
+  rules:
+    - host: id.williampring.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pocket-id
+                port:
+                  number: 1411

@@ -1,0 +1,19 @@
+# Pocket ID storage.
+#
+# Users, passkeys, OIDC clients and the signing key live in POSTGRES (the external LXC .7, role +
+# DB `pocketid`), so they survive a cluster rebuild — that is the precious part, and it is not here.
+# This volume only holds /app/data/uploads (app logo, client logos, profile pictures): small and
+# re-uploadable, so local-path is enough. /app/cache (GeoLite DB) is an emptyDir in deployment.yaml.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pocket-id-data
+  namespace: apps
+  labels:
+    app: pocket-id
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
