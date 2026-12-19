@@ -32,8 +32,6 @@ Argo CD  →  deploys the apps from this git repo    (declarative; shows the dif
 | | **Suwayomi** | manga sources and downloads | `suwayomi` |
 | | **qBittorrent** + Gluetun | torrents, through Mullvad | `qbittorrent` |
 | `apps` | **SearXNG** · **degoog** | private metasearch · search aggregator | `private` · `search` |
-| | **Karakeep** | bookmarks with archived copies | `karakeep` |
-| | **Actual** | envelope budgeting | `actual` |
 | | **Wealthfolio** | portfolio tracking | `wealthfolio` |
 | | **Homepage** | the dashboard | `home` |
 | `monitoring` | **Gatus** · **Bark** | uptime checks · iOS push alerts | `status` · `bark` |
@@ -91,7 +89,7 @@ New to it? Onboard a throwaway app with the guided lab: [`docs/learn/onboarding-
 | Valkey / Redis | `192.168.68.103` | Immich, degoog |
 
 LAN NodePorts (plain http, same WiFi — e.g. for the Kindle): Kavita `:30500` · Calibre-Web `:30083` ·
-Suwayomi `:30456` · Immich `:30041` · Immich share proxy `:30042` · SearXNG `:30880` · Gatus `:30881` · degoog `:30882` · Bark `:30889` (fronted by NPMplus) · qBittorrent `:30080` · Karakeep `:30300` · Actual `:30506` · Argo CD `:30443`. Hostnames (`*.williampring.ca`) resolve to the
+Suwayomi `:30456` · Immich `:30041` · Immich share proxy `:30042` · SearXNG `:30880` · Gatus `:30881` · degoog `:30882` · Bark `:30889` (fronted by NPMplus) · qBittorrent `:30080` · Argo CD `:30443`. Hostnames (`*.williampring.ca`) resolve to the
 master's **Tailscale** IP and need Tailscale on the device.
 
 ## Working in this repo
@@ -116,7 +114,7 @@ Conventions for humans and AI tools: [`CLAUDE.md`](CLAUDE.md). Editor settings: 
 Start at **[`docs/index.md`](docs/index.md)**. Grouped by purpose:
 
 - `docs/learn/` — **[onboard an app: a guided lab](docs/learn/onboarding-an-app.md)** (start here to learn the workflow)
-- `docs/apps/` — one guide per app (Immich, Kavita + Calibre, Suwayomi, Kindle, qBittorrent + Gluetun, Karakeep, Actual, Wealthfolio, SearXNG, degoog, Homepage, Gatus, Bark, Grafana stack)
+- `docs/apps/` — one guide per app (Immich, Kavita + Calibre, Suwayomi, Kindle, qBittorrent + Gluetun, Wealthfolio, SearXNG, degoog, Homepage, Gatus, Bark, Grafana stack)
 - `docs/platform/` — **adding an app (onboarding checklist)**, Argo CD, TLS/cert-manager, secrets (day-to-day + deep dive), updates & notifications, CI, Valkey
 - `docs/runbooks/` — **rebuild from zero**, cheatsheet, cluster cleanup, Proxmox install, LXC how-tos
 - `docs/architecture/` — the plan docs (partly historical) and the learning roadmap

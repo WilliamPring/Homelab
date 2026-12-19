@@ -1,6 +1,6 @@
 # Wealthfolio storage — ONE local-path volume holding the SQLite database.
 #
-# ⚠️ WHY NOT NFS (unlike Actual, which keeps its SQLite on NFS)
+# ⚠️ WHY NOT NFS
 # Wealthfolio opens its database in WAL mode (`PRAGMA journal_mode = WAL` in
 # crates/storage-sqlite/src/db/mod.rs). WAL needs shared memory between connections, and SQLite
 # documents that WAL does not work over a network filesystem — on NFS it corrupts or locks up.

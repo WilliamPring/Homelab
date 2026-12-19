@@ -52,7 +52,7 @@ spec:
   templatePatch: |
     {{- $ssa  := has .path.basename (list "cert-manager" "kube-prometheus-stack" "external-secrets") }}
     {{- $auto := has .path.basename (list
-          "searxng" "degoog" "homepage" "karakeep" "wealthfolio"
+          "searxng" "degoog" "homepage" "wealthfolio"
           "kavita" "suwayomi" "immich-public-proxy"
           "kube-prometheus-stack" "loki" "alloy") }}
     {{- if or $ssa $auto }}

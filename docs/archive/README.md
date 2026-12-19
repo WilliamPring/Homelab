@@ -8,4 +8,6 @@ Leftover cleanup steps for all of these: `../runbooks/cluster-cleanup.md`.
 - Komf: removed Nov 2026.
 - RomM: removed Nov 2026, see `romm.md`.
 - Ghostfolio: removed Nov 2026, see `ghostfolio.md`. Wealthfolio replaced it.
+- Actual: removed Dec 2026, see `actual.md`. Budget files left on NFS .50.
+- Karakeep: removed Dec 2026, see `karakeep.md`. Bookmarks and archived pages left on NFS .50.
 - SOPS/age/KSOPS: retired Nov 2026, see `secrets-sops.md`. OpenBao replaced it.

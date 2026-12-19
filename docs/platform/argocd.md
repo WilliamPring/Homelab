@@ -34,7 +34,7 @@ Then set your own (`argocd account update-password`, or patch `argocd-secret` wi
 
 ## Sync mode: manual, except an allow-list
 Auto-sync allow-list, in `apps.yaml` → `templatePatch`:
-`searxng`, `degoog`, `homepage`, `karakeep`, `wealthfolio`, `kavita`, `suwayomi`, `immich-public-proxy`,
+`searxng`, `degoog`, `homepage`, `wealthfolio`, `kavita`, `suwayomi`, `immich-public-proxy`,
 `kube-prometheus-stack`, `loki`, `alloy`.
 They get `automated: {}` only: no `prune`, no `selfHeal`. **Merging deploys.** Renovate also automerges their non-major
 bumps — except `wealthfolio` and `suwayomi` (see [updates-and-notifications](updates-and-notifications.md)) — so a minor
@@ -42,7 +42,7 @@ or patch release reaches the cluster with no human step; majors still wait for y
 Check `renovate.json`'s automerge rule in the same change.
 
 Stays manual:
-- Data migration with no way back: `immich`, `immich-prereqs`, `calibre`, `actual` (export first, then sync).
+- Data migration with no way back: `immich`, `immich-prereqs`, `calibre` (export first, then sync).
 - The independent alerting path: `bark`, `gatus`. If an auto-deploy breaks the Grafana stack, Gatus still pages.
 - `qbittorrent` (the VPN leak locks deserve a look at the live diff).
 - Plumbing every app needs: `cert-manager`, `cert-manager-issuer`, `external-secrets`, `external-secrets-store`.

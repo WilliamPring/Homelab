@@ -114,7 +114,7 @@ sudo k3s kubectl delete secret whoami-tls -n apps
 Removing the directory doesn't delete the pod or the DNS record; you clean up both yourself.
 
 ## Real apps: what changes
-- Precious data: NFS PV on .50 (`Retain`), folder owned 1000:1000, container runs as uid 1000. Copy `apps/actual/storage.yaml`.
+- Precious data: NFS PV on .50 (`Retain`), folder owned 1000:1000, container runs as uid 1000. Copy `media/kavita/storage.yaml` (the library PV/PVC pair).
 - Rebuildable data: local-path PVC + `strategy: Recreate`. SQLite never goes on NFS.
 - Secrets: `bao kv put homelab/<app> …` before syncing, plus `externalsecret.yaml`. Restart the pod after a change.
 - DB: one Postgres role per app on .7 (`scripts/postgres-app-setup.sh`), one Valkey user on .103.
