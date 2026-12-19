@@ -45,3 +45,6 @@ kubernetes/**/charts/
 terraform.tfvars
 backend.hcl
 crash.log
+# One-time import blocks made by scripts/tofu-tunnel-adopt.sh. They hold literal account/zone
+# ids; delete after the first apply (docs/runbooks/cloudflare-tunnel-opentofu.md).
+opentofu/**/imports.tf
