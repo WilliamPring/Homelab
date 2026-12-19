@@ -1,0 +1,109 @@
+# Navidrome — music server with the Subsonic API (docs/apps/navidrome.md).
+# iOS: any Subsonic client (Amperfy free, play:Sub, Narjo, Substreamer) over Tailscale.
+#
+#   music → NFS read-only  /mnt/tank/media/library/music on TrueNAS
+#   data  → local-path     SQLite + caches (storage.yaml explains why not NFS)
+#
+# Login: Navidrome's own users. It has NO native OIDC, so Pocket ID can only front it with
+# Traefik forward-auth + ND_EXTAUTH_* (reverse-proxy header auth) — and Subsonic apps would still
+# need Navidrome's own password. Kept on its own login on purpose; see the doc.
+#
+# Settings: https://www.navidrome.org/docs/usage/configuration/options/
+# Releases: https://github.com/navidrome/navidrome/releases
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: navidrome
+  namespace: media
+  labels:
+    app: navidrome
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # one SQLite file on an RWO volume — never two writers at once
+  selector:
+    matchLabels:
+      app: navidrome
+  template:
+    metadata:
+      labels:
+        app: navidrome
+    spec:
+      # A Service named `navidrome` would inject NAVIDROME_PORT=tcp://…; Navidrome reads ND_* only,
+      # so it does not collide — off anyway, like Wealthfolio.
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 2001       # TrueNAS `media` user — the media stack's uid (per-app uid plan)
+        runAsGroup: 2000      # group `homelab`
+        fsGroup: 2000         # makes the local-path data volume writable
+        runAsNonRoot: true
+      containers:
+        - name: navidrome
+          image: docker.io/navidrome/navidrome:0.65.0   # pinned — Renovate PRs bumps (db-migration label)
+          env:
+            - name: TZ
+              value: "America/Vancouver"
+            - name: ND_MUSICFOLDER
+              value: "/music"
+            - name: ND_DATAFOLDER
+              value: "/data"
+            # Full URL, so share links and the Subsonic API point at the Tailscale hostname.
+            - name: ND_BASEURL
+              value: "https://music.williampring.ca"
+            # NFS sends no inotify events for files written by another machine (same as Kavita),
+            # so the watcher would never fire. Turn it off and scan on a schedule instead.
+            - name: ND_SCANNER_WATCHERWAIT
+              value: "0"
+            - name: ND_SCANNER_SCHEDULE
+              value: "@every 1h"
+            # Exit instead of running as root if the securityContext above is ever dropped.
+            - name: ND_ENFORCENONROOTUSER
+              value: "true"
+            # No anonymous usage reports to the Navidrome project.
+            - name: ND_ENABLEINSIGHTSCOLLECTOR
+              value: "false"
+            # Daily copy of the DB, keep 7. Same disk as the DB: protects against a bad upgrade or
+            # a corrupted DB, not against losing the node. See docs/apps/navidrome.md → Backups.
+            - name: ND_BACKUP_PATH
+              value: "/data/backup"
+            - name: ND_BACKUP_SCHEDULE
+              value: "0 4 * * *"
+            - name: ND_BACKUP_COUNT
+              value: "7"
+          ports:
+            - name: http
+              containerPort: 4533
+          # /ping is Navidrome's heartbeat (chi middleware.Heartbeat in server/server.go): 200, no auth.
+          readinessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 1Gi }    # the first scan of a big library and ffmpeg transcodes peak here
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: music
+              mountPath: /music
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: navidrome-data
+        - name: music
+          persistentVolumeClaim:
+            claimName: navidrome-music
+            readOnly: true
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }

@@ -30,6 +30,7 @@ Argo CD  →  deploys the apps from this git repo    (declarative; shows the dif
 | | **Kavita** | manga, comics and ebooks | `library` |
 | | **Calibre-Web-Automated** | ebook library, auto-import, send to Kindle | `books` |
 | | **Suwayomi** | manga sources and downloads | `suwayomi` |
+| | **Navidrome** | music streaming (Subsonic apps on iOS) | `music` |
 | | **qBittorrent** + Gluetun | torrents, through Mullvad | `qbittorrent` |
 | `apps` | **SearXNG** · **degoog** | private metasearch · search aggregator | `private` · `search` |
 | | **Karakeep** | bookmarks with archived copies | `karakeep` |
@@ -116,7 +117,7 @@ Conventions for humans and AI tools: [`CLAUDE.md`](CLAUDE.md). Editor settings: 
 Start at **[`docs/index.md`](docs/index.md)**. Grouped by purpose:
 
 - `docs/learn/` — **[onboard an app: a guided lab](docs/learn/onboarding-an-app.md)** (start here to learn the workflow)
-- `docs/apps/` — one guide per app (Immich, Kavita + Calibre, Suwayomi, Kindle, qBittorrent + Gluetun, Karakeep, Actual, Wealthfolio, SearXNG, degoog, Homepage, Gatus, Bark, Grafana stack)
+- `docs/apps/` — one guide per app (Immich, Kavita + Calibre, Suwayomi, Navidrome, Kindle, qBittorrent + Gluetun, Karakeep, Actual, Wealthfolio, SearXNG, degoog, Homepage, Gatus, Bark, Grafana stack)
 - `docs/platform/` — **adding an app (onboarding checklist)**, Argo CD, TLS/cert-manager, secrets (day-to-day + deep dive), updates & notifications, CI, Valkey
 - `docs/runbooks/` — **rebuild from zero**, cheatsheet, cluster cleanup, Proxmox install, LXC how-tos
 - `docs/architecture/` — the plan docs (partly historical) and the learning roadmap

@@ -1,0 +1,28 @@
+# https://music.williampring.ca — Tailscale-only (DNS: music → A → master Tailscale IP, grey cloud).
+# Must match ND_BASEURL in deployment.yaml. This is also the server address for Subsonic apps.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: navidrome
+  namespace: media
+  labels:
+    app: navidrome
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - music.williampring.ca
+      secretName: navidrome-tls
+  rules:
+    - host: music.williampring.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: navidrome
+                port:
+                  number: 4533

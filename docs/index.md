@@ -17,7 +17,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `platform/redis.md`: shared Valkey on .103, one ACL user per app.
 
 ## Apps
-- Media: `apps/immich.md`, `apps/kavita.md`, `apps/calibre.md`, `apps/suwayomi.md`, `apps/kindle.md`, `apps/qbittorrent.md`
+- Media: `apps/immich.md`, `apps/kavita.md`, `apps/calibre.md`, `apps/suwayomi.md`, `apps/navidrome.md`, `apps/kindle.md`, `apps/qbittorrent.md`
 - Tools: `apps/searxng.md`, `apps/degoog.md`, `apps/karakeep.md`, `apps/actual.md`, `apps/wealthfolio.md`, `apps/homepage.md`
 - Monitoring: `apps/gatus.md`, `apps/bark.md`, `apps/grafana.md` (Prometheus, Loki, Alloy, Alertmanager)
 

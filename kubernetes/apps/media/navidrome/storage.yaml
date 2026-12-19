@@ -1,0 +1,61 @@
+# Navidrome storage — two volumes, deliberately on different classes.
+#
+#   music → NFS, READ-ONLY   TrueNAS tank/media → library/music (the TRaSH layout). Navidrome never
+#                            writes here: tags and files are managed by you (and Lidarr later).
+#   data  → local-path PVC   SQLite DB (users, playlists, stars, play counts), artwork + transcode
+#                            cache. NOT NFS: SQLite locking breaks on network filesystems (same reason
+#                            as Wealthfolio). Not precious either: a rescan rebuilds the library; only
+#                            playlists/stars/play counts would be lost — the daily backup in
+#                            deployment.yaml keeps copies in /data/backup (same disk, so not a real
+#                            backup until local-path state gets one; see docs/apps/navidrome.md).
+#
+# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner media:homelab = 2001:2000):
+#    mkdir -p /mnt/tank/media/library/music && chown 2001:2000 /mnt/tank/media/library/music && chmod 775 /mnt/tank/media/library/music
+#    Layout: one folder per artist, one per album inside it. Navidrome reads the tags, not the names.
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: navidrome-music-nfs
+  labels:
+    app: navidrome
+spec:
+  capacity:
+    storage: 500Gi           # nominal — NFS does not enforce it; the TrueNAS dataset decides
+  accessModes: [ReadOnlyMany]
+  persistentVolumeReclaimPolicy: Retain      # deleting the claim never touches the music
+  storageClassName: ""
+  mountOptions: [ro]
+  nfs:
+    server: "192.168.68.106"                 # TrueNAS
+    path: /mnt/tank/media/library/music      # dataset tank/media
+    readOnly: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: navidrome-music
+  namespace: media
+  labels:
+    app: navidrome
+spec:
+  accessModes: [ReadOnlyMany]
+  storageClassName: ""
+  volumeName: navidrome-music-nfs
+  resources:
+    requests:
+      storage: 500Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: navidrome-data
+  namespace: media
+  labels:
+    app: navidrome
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi           # DB is small; the rest is artwork + transcode cache
