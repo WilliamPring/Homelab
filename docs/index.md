@@ -25,6 +25,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `runbooks/rebuild-from-zero.md`: the whole stack from a blank cluster, in order.
 - `runbooks/cheatsheet.md`: everyday commands.
 - `runbooks/cluster-cleanup.md`: removing an app and what it left behind.
+- `runbooks/cloudflare-access-argocd.md`: Cloudflare Access (email code) in front of the public Argo CD.
 - `runbooks/proxmox-install.md`, `runbooks/couchdb-lxc-setup.md`, `runbooks/tailscale-mullvad-exit-node.md`
 
 ## Architecture
@@ -38,5 +39,5 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - No automated backups for NFS data or the Immich database.
 - Bark is the only alert channel.
 - The Immich Ingress still lives in Ansible's `tls_ingress` role.
-- `deploy.williampring.ca` is public with only Argo's login in front of it.
+- `deploy.williampring.ca` is public. Cloudflare Access (email code) and Argo's login are in front of it; `bark.` has no Access.
 - k3s isn't pinned (Ansible installs `stable`).

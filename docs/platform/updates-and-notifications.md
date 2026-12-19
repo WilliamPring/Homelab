@@ -25,7 +25,7 @@ Two paths:
 
 ## Argo → Bark (`kubernetes/bootstrap/argocd/argocd-notifications-cm.yaml`)
 Every app is subscribed. Triggers: `on-out-of-sync` (update waiting), `on-deployed`, `on-sync-failed`, `on-health-degraded`.
-Tapping a push opens `https://deploy.williampring.ca`.
+Tapping a push opens `https://deploy.williampring.ca` (Cloudflare Access code once per session, then Argo).
 
 After changing the ConfigMap:
 ```bash
