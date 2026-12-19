@@ -262,7 +262,9 @@ data:
       # through Traefik or a cert-manager cert — it is NPMplus + a Cloudflare tunnel, with
       # NPMplus's own certbot cert. It is also the path a Bark notification's tap-target
       # uses (argocdUrl), so if this is red, tapping a deploy alert goes nowhere.
-      # A 3xx here means server.insecure got wiped again — see bootstrap/argocd/config.yaml.
+      # A 3xx here means server.insecure got wiped again — see bootstrap/argocd/config.yaml —
+      # OR (redirect to *.cloudflareaccess.com) the Cloudflare Access Bypass for /healthz is gone:
+      # docs/runbooks/cloudflare-access-argocd.md. The rest of deploy. needs an Access login.
       # The phone's registration path. NOT the alert path — alerts go in-cluster, so this
       # being red does not silence alerting; it means a NEW phone could not register and
       # that NPMplus/Cloudflare is unhappy. Also NPMplus's own certbot cert, not cert-manager.

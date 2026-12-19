@@ -1,6 +1,8 @@
 # Argo CD
 
 Deploys every app from this repo. `https://deploy.williampring.ca` (Cloudflare tunnel → NPMplus, no Ingress).
+Behind **Cloudflare Access**: an emailed one-time code before Argo's own login. `/healthz` bypasses it for Gatus.
+Setup, CLI use and undo: [`../runbooks/cloudflare-access-argocd.md`](../runbooks/cloudflare-access-argocd.md).
 Fallback: `http://192.168.68.63:30443` (NodePort, LAN only, plain HTTP).
 
 - Install + config: `kubernetes/bootstrap/argocd/` (pinned upstream `install.yaml` + patches). Not self-managed.
