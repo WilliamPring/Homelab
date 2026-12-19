@@ -1,0 +1,92 @@
+# Pocket ID — passkey-only OIDC provider: one sign-in (Face ID / Touch ID / a security key) for every
+# app that speaks OIDC (docs/apps/pocket-id.md lists which ones do).
+#
+#   db      → external Postgres LXC 192.168.68.7, role + DB `pocketid` (DB_CONNECTION_STRING)
+#   uploads → local-path PVC (storage.yaml); cache + /tmp → emptyDir
+#   secret  → pocket-id-secret: ENCRYPTION_KEY + DB_CONNECTION_STRING, from OpenBao homelab/pocket-id
+#
+# ⚠️ FIRST VISITOR BECOMES ADMIN. Open https://id.williampring.ca yourself right after the first Sync
+#    (it is Tailscale-only, but don't leave it unclaimed).
+#
+# v3 image: distroless, runs as uid 65532, writes only to /app/data, /app/cache and /tmp.
+# Docs: https://pocket-id.org/docs   Releases: https://github.com/pocket-id/pocket-id/releases
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pocket-id
+  namespace: apps
+  labels:
+    app: pocket-id
+spec:
+  replicas: 1                 # HA needs HA_ENABLED + a shared file backend; one replica is plenty here
+  strategy:
+    type: Recreate            # RWO uploads volume
+  selector:
+    matchLabels:
+      app: pocket-id
+  template:
+    metadata:
+      labels:
+        app: pocket-id
+    spec:
+      enableServiceLinks: false   # a Service named pocket-id would inject POCKET_ID_* vars; not needed
+      securityContext:
+        runAsUser: 65532          # the image's own user
+        runAsGroup: 65532
+        fsGroup: 65532            # makes the local-path uploads volume writable
+        runAsNonRoot: true
+      containers:
+        - name: pocket-id
+          image: docker.io/pocketid/pocket-id:v3.2.0   # pinned — Renovate PRs bumps (db-migration label)
+          env:
+            # Must match the browser's address bar exactly, or passkeys fail. No path allowed.
+            - name: APP_URL
+              value: "https://id.williampring.ca"
+            # Traefik terminates TLS and forwards from a pod IP. Trust only the k3s pod network
+            # (k3s default cluster-cidr), not every proxy (`true`).
+            - name: TRUST_PROXY
+              value: "10.42.0.0/16"
+            - name: ANALYTICS_DISABLED
+              value: "true"
+            - name: TZ
+              value: "America/Vancouver"
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef: { name: pocket-id-secret, key: ENCRYPTION_KEY }
+            - name: DB_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef: { name: pocket-id-secret, key: DB_CONNECTION_STRING }
+          ports:
+            - name: http
+              containerPort: 1411
+          # /healthz is public (authz.Public in the router) and answers 503 while shutting down.
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: cache
+              mountPath: /app/cache
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pocket-id-data
+        - name: cache
+          emptyDir: { sizeLimit: 256Mi }
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }

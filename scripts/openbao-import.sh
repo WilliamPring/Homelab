@@ -30,6 +30,7 @@ MAP="
 apps/degoog-secret                        degoog
 apps/karakeep-secret                      karakeep
 apps/wealthfolio-secret                   wealthfolio
+apps/pocket-id-secret                     pocket-id
 media/immich-secret                       immich
 media/qbittorrent-secret                  qbittorrent
 monitoring/kube-prometheus-stack-secret   grafana

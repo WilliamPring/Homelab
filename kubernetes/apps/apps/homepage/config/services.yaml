@@ -117,6 +117,14 @@
         namespace: apps
         podSelector: app=searxng
 
+    - Sign-in:
+        href: https://id.williampring.ca
+        description: Passkey sign-in for the other apps (Pocket ID)
+        icon: pocket-id.png
+        siteMonitor: http://pocket-id.apps.svc.cluster.local:1411/healthz
+        namespace: apps
+        podSelector: app=pocket-id
+
 - Money:
     - Budget:
         href: https://actual.williampring.ca
