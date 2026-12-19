@@ -45,6 +45,14 @@
           key: "{{HOMEPAGE_VAR_QBITTORRENT_KEY}}"  # WebUI → Authentication → API Key (qBit ≥ 5.2)
           enableLeechProgress: true
 
+    - Music:
+        href: https://music.williampring.ca
+        description: Music streaming, Subsonic apps on iOS (Navidrome)
+        icon: navidrome.png
+        siteMonitor: http://navidrome.media.svc.cluster.local:4533/ping
+        namespace: media
+        podSelector: app=navidrome
+
 - Reading:
     - Library:
         href: https://library.williampring.ca

@@ -1,0 +1,18 @@
+# ClusterIP only — no NodePort. Every client (iPhone apps, browser) comes through the Ingress over
+# TLS on the tailnet; nothing on the LAN needs plain http. Add a NodePort from the README table if a
+# LAN-only device (a smart speaker, say) ever needs it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: navidrome
+  namespace: media
+  labels:
+    app: navidrome
+spec:
+  type: ClusterIP
+  selector:
+    app: navidrome
+  ports:
+    - name: http
+      port: 4533
+      targetPort: http
