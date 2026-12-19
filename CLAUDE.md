@@ -32,6 +32,7 @@ This repo is a personal k3s homelab, deployed by Argo CD from git. Read this bef
 - **One owner per thing.** Ansible = nodes (Tailscale, k3s, the few out-of-git secrets/labels). Argo = every app.
 - **Hostnames** are `*.williampring.ca` → the master's Tailscale IP (DNS-only). Internet-facing exceptions:
   `public-immich.` (Immich share proxy), and `deploy.` (Argo CD) + `bark.` via a Cloudflare tunnel → NPMplus (no Ingress here).
+  `deploy.` is behind Cloudflare Access (email code; `/healthz` bypassed for Gatus): `docs/runbooks/cloudflare-access-argocd.md`.
 
 ## Layout
 - `kubernetes/apps/<namespace>/<app>/` — every app's manifests. Directory name = Argo app name; parent = its namespace.
