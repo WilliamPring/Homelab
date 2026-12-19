@@ -3,3 +3,25 @@ account_id          = "0123456789abcdef0123456789abcdef"
 zone_id             = "fedcba9876543210fedcba9876543210"
 owner_email         = "you@example.com"
 master_tailscale_ip = "100.64.0.1"
+
+# ── The tunnel (docs/runbooks/cloudflare-tunnel-opentofu.md) ──
+# Zero Trust → Networks → Tunnels → click your tunnel. Name + id are at the top.
+tunnel_name = "homelab"
+tunnel_id   = "00000000-0000-0000-0000-000000000000"
+
+# Same tunnel → "Public hostnames" (or "Published application routes") tab, TOP TO BOTTOM.
+# hostname = the subdomain only; service = the Service column, exactly (http:// or https://, IP, port).
+tunnel_routes = [
+  { hostname = "deploy", service = "http://192.168.68.0:80" },
+  { hostname = "bark", service = "http://192.168.68.0:80" },
+  { hostname = "pulse", service = "http://192.168.68.0:80" },
+  { hostname = "public-immich", service = "http://192.168.68.0:80" },
+]
+
+# The 4 CNAMEs' record ids: run the one-liner in the runbook (step 3) and paste.
+tunnel_dns_record_ids = {
+  deploy          = "00000000000000000000000000000000"
+  bark            = "00000000000000000000000000000000"
+  pulse           = "00000000000000000000000000000000"
+  "public-immich" = "00000000000000000000000000000000"
+}

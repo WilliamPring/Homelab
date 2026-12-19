@@ -1,153 +1,131 @@
 # Cloudflare tunnel → OpenTofu (adopt what's live, then lock `pulse.`)
 
 The tunnel carries the four internet-facing names: `deploy.` (Argo CD), `bark.`, `pulse.` and
-`public-immich.`. Today the tunnel, its routes and their DNS records were made by hand in the
-dashboard. This runbook moves them into `opentofu/cloudflare/tunnel.tf` **without changing
-anything in Cloudflare**: OpenTofu *imports* what's live. It also puts `pulse.` behind the same
-Cloudflare Access login as Argo (`access.tf`).
+`public-immich.`. It was made by hand in the dashboard. This moves it into
+`opentofu/cloudflare/tunnel.tf` **without changing anything in Cloudflare**: OpenTofu *imports*
+the tunnel, its routes and its 4 DNS records. It also puts `pulse.` behind the same Cloudflare
+Access login as Argo (`access.tf`).
 
-Everything else stays as it is: `cloudflared` keeps running where it runs, NPMplus keeps doing
-what it does. Moving `cloudflared` into k3s and retiring NPMplus is the next step, not this one.
+`cloudflared` keeps running where it runs and NPMplus keeps doing what it does. Moving
+`cloudflared` into k3s and retiring NPMplus is the next step, not this one.
 
-## What ends up in code
-| Resource | What it is |
+## What's in code, what you fill in
+| File | What |
 |---|---|
-| `cloudflare_zero_trust_tunnel_cloudflared.homelab` | the tunnel itself |
-| `cloudflare_zero_trust_tunnel_cloudflared_config.homelab` | its routes, hostname → service. It owns the **whole** list: from now on change routes in `tunnel.tf`, never in the dashboard, or the next apply puts the code's list back. |
-| `cloudflare_dns_record.tunnel_<name>` | one CNAME per hostname → `<tunnel id>.cfargotunnel.com`, orange cloud |
-| `cloudflare_zero_trust_access_application.pulse` | **new**: email-code login in front of `pulse.`, reusing the `owner` policy |
+| `tunnel.tf` | the tunnel, its route list (+ the 404 catch-all), one CNAME per hostname |
+| `tunnel_imports.tf` | one-time `import` blocks: "these already exist, adopt them". Delete after the first apply. |
+| `access.tf` | **new** `Pulse` Access app (owner policy) |
+| **your** `terraform.tfvars` | the values: tunnel name + id, the routes, the 4 record ids. Gitignored, like the account id. |
 
-No Access app for `public-immich.` (public on purpose: share links) or `bark.` (the iOS app can't
-log in; it gets its own treatment later).
-
-## Before you start
-- The OpenTofu setup works on the machine you run it from: `terraform.tfvars` filled in,
-  `source scripts/tofu-env.sh` loads, `tofu plan` on `main` says **No changes**.
-- `curl` and `jq` installed (`sudo pacman -S jq` / `brew install jq`).
-- This branch checked out on that machine:
-  ```bash
-  git fetch origin
-  git switch feat/cloudflare-tunnel-opentofu
-  ```
-  `terraform.tfvars` is gitignored, so it stays where it is when you switch.
+From now on, change routes in `terraform.tfvars` and apply, never in the dashboard: the config
+resource owns the **whole** route list, so the next apply would put the code's list back.
 
 ## Steps
 
 ### 1. Let the token manage tunnels
 Cloudflare → profile → **API Tokens** → your OpenTofu token → **Edit**. In the **Account** policy
-(the one that already has *Access: Apps and Policies → Edit*), add:
+(the one with *Access: Apps and Policies → Edit*), add **Cloudflare Tunnel → Edit**.
+**Update token**: the value doesn't change, nothing to do in OpenBao.
 
-| Permission | Level |
-|---|---|
-| **Cloudflare Tunnel** | **Edit** |
-
-Keep the Zone policy (DNS → Edit, `williampring.ca`) as is. **Update token**: the value doesn't
-change, so nothing to do in OpenBao.
-
-### 2. Load the secrets
-From the repo root:
+### 2. Get this branch
+On the machine you run tofu from:
 ```bash
+git fetch origin
+git switch feat/cloudflare-tunnel-opentofu
 source scripts/tofu-env.sh
 ```
 
-### 3. Find the tunnel and write the import blocks
+### 3. Collect the values
+**a. Tunnel name, id and routes**: dashboard → **Zero Trust → Networks → Tunnels** → click your
+tunnel.
+- Name and id are at the top (the id is a UUID like `1a2b3c4d-…`).
+- **Public hostnames** tab (newer UI: *Published application routes*): note each row **top to
+  bottom**, the hostname and the **Service** exactly as shown (`http://` or `https://`, IP, port).
+- If a row has a **Path**, or anything set under *Additional application settings*, note that
+  too and tell the chat: it needs one more line in `tunnel.tf`.
+- No such tab, or a "Migrate" banner: the tunnel is *locally managed* (routes in a `config.yml`
+  next to `cloudflared`). Click **Migrate** first (one click, no downtime).
+
+**b. The 4 DNS record ids**: the dashboard doesn't show them; this prints them, from
+`opentofu/cloudflare` with the secrets loaded:
 ```bash
-scripts/tofu-tunnel-adopt.sh imports
+ZONE=$(grep '^zone_id' terraform.tfvars | cut -d'"' -f2)
+curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records?type=CNAME&per_page=100" \
+  | jq -r '.result[] | select(.content | endswith(".cfargotunnel.com")) | "\(.name)  \(.id)  → \(.content)"'
 ```
-It prints the tunnel, its routes in order and the CNAMEs that point at it, then writes
-`opentofu/cloudflare/imports.tf` (gitignored: it holds literal ids). Check the output:
-- **4 hostnames**: `deploy.`, `bark.`, `pulse.`, `public-immich.`. A missing one, or one you don't
-  recognise: stop and paste the output to the chat.
-- The last route is the catch-all (`http_status:404`). If it isn't, note it; we fix it later in
-  code.
+Expect 4 lines, all pointing at `<your tunnel id>.cfargotunnel.com`.
 
-If it says the tunnel is **locally managed**: its routes live in a `config.yml` next to
-`cloudflared`. Zero Trust → Networks → Tunnels → your tunnel → **Migrate** (one click, no
-downtime), then run step 3 again.
+### 4. Fill in `terraform.tfvars`
+Add this to your existing `opentofu/cloudflare/terraform.tfvars` (the example file has the same
+block), with your values:
+```hcl
+tunnel_name = "<name from 3a>"
+tunnel_id   = "<id from 3a>"
 
-If there are several tunnels it lists them: re-run with `TUNNEL_ID=<id> scripts/tofu-tunnel-adopt.sh imports`.
+# top to bottom, as in the dashboard; hostname = subdomain only
+tunnel_routes = [
+  { hostname = "deploy",        service = "<Service column>" },
+  { hostname = "bark",          service = "<Service column>" },
+  { hostname = "pulse",         service = "<Service column>" },
+  { hostname = "public-immich", service = "<Service column>" },
+]
 
-### 4. Let OpenTofu write the code
-```bash
-cd opentofu/cloudflare
-tofu plan -generate-config-out=tunnel.tf
-cd -
+tunnel_dns_record_ids = {
+  deploy          = "<id from 3b>"
+  bark            = "<id from 3b>"
+  pulse           = "<id from 3b>"
+  "public-immich" = "<id from 3b>"
+}
 ```
-OpenTofu reads each imported object from Cloudflare and writes matching HCL into `tunnel.tf`.
-The plan should end with:
-```
-Plan: 6 to import, 1 to add, 0 to change, 0 to destroy.
-```
-6 imports = tunnel + routes + 4 CNAMEs (if the script found a different number of CNAMEs, use its
-count); the 1 add = the Pulse Access app. Nothing is applied yet.
+Reorder `tunnel_routes` to match the dashboard if it differs from the above.
 
-If the plan **errors** instead (the generator sometimes writes a field the provider then rejects),
-`tunnel.tf` is still written: paste the error to the chat, and don't apply.
-
-### 5. Tidy the generated file
-```bash
-scripts/tofu-tunnel-adopt.sh tidy
-```
-It replaces the literal account, zone and tunnel ids with `var.account_id`, `var.zone_id` and a
-reference to the tunnel, adds a header, and runs `tofu fmt`. It refuses (and shows the lines) if
-any id is left, because this repo is public.
-
-### 6. Plan again: imports only
+### 5. Plan: imports only
 ```bash
 cd opentofu/cloudflare
 tofu plan
 ```
-Still **`6 to import, 1 to add, 0 to change, 0 to destroy`**, and the add is
-`cloudflare_zero_trust_access_application.pulse`.
+Expect:
+```
+Plan: 6 to import, 1 to add, 0 to change, 0 to destroy.
+```
+6 imports = tunnel + route list + 4 CNAMEs. The 1 add = `cloudflare_zero_trust_access_application.pulse`.
 
-**Any `change` or `destroy`: don't apply.** Paste the plan to the chat. The usual cause is a field
-the generator wrote differently from what the API returns; it's fixed in `tunnel.tf`, never by
-applying.
+**Any `change` or `destroy`: don't apply.** Paste the plan to the chat. Usually it's a route in a
+different order, a Service typed slightly differently, or a setting the dashboard had that the
+code doesn't (yet). It's fixed in `terraform.tfvars`/`tunnel.tf`, never by applying.
 
-### 7. Apply
+### 6. Apply
 ```bash
-tofu apply        # shows the same plan; type yes
+tofu apply        # the same plan again; type yes
 cd -
 ```
 `Apply complete! Resources: 6 imported, 1 added, 0 changed, 0 destroyed.`
 
-### 8. Check
+### 7. Check
 ```bash
 curl -sI https://deploy.williampring.ca/healthz | head -1   # 200  (unchanged)
 curl -sI https://deploy.williampring.ca/ | head -1          # 302  (unchanged: Access)
 curl -sI https://pulse.williampring.ca/ | head -1           # 302  (NEW: Access login)
 curl -sI https://public-immich.williampring.ca/ | head -1   # 200  (unchanged, public)
 ```
-- Open `https://pulse.williampring.ca` in a private window: email code, then Pulse.
-- Bark: send yourself a test push (or wait for the next Argo deploy alert). Its route didn't change.
-- Gatus: everything still green.
+- `https://pulse.williampring.ca` in a private window: email code, then Pulse.
+- Bark: a test push (or the next Argo deploy alert) still arrives.
+- `cd opentofu/cloudflare && tofu plan && cd -` → **No changes.**
 
-### 9. Drop the import blocks, confirm nothing drifts
-```bash
-rm opentofu/cloudflare/imports.tf
-cd opentofu/cloudflare && tofu plan && cd -     # No changes.
-```
-
-### 10. Commit `tunnel.tf` to this branch
-```bash
-git status --short       # expect: ?? opentofu/cloudflare/tunnel.tf  (and NOT imports.tf / tfvars)
-grep -nE '[0-9a-f]{32}' opentofu/cloudflare/tunnel.tf    # must print nothing
-git add opentofu/cloudflare/tunnel.tf
-git commit -m "feat(opentofu): adopt the Cloudflare tunnel (routes + CNAMEs)"
-git push
-```
-Then tell the chat: `tunnel.tf` gets a review (it's generated, so it may carry defaults worth
-trimming) before you merge.
+### 8. Tell the chat, then merge
+After the merge, a small follow-up deletes `tunnel_imports.tf` (the blocks do nothing once
+imported).
 
 ## Undo
 - **Pulse login:** delete the `pulse` resource from `access.tf`, `tofu apply`.
-- **Un-adopt the tunnel** (stop managing it, leave it running): `tofu state rm` each tunnel
-  resource and CNAME, delete `tunnel.tf`. Nothing in Cloudflare is touched.
-- Locked out of Pulse: use it over the LAN/Tailscale, or delete the `Pulse` app in Zero Trust.
+- **Stop managing the tunnel** (leave it running): `tofu state rm` the tunnel, its config and the
+  4 CNAMEs, and delete `tunnel.tf` / `tunnel_imports.tf`. Nothing in Cloudflare is touched.
+- Locked out of Pulse: reach it over the LAN/Tailscale, or delete the `Pulse` app in Zero Trust.
 
-## Later (not in this PR)
+## Later
 1. A catch-all Access app on `*.williampring.ca`, so a new tunnel hostname is locked until opened.
 2. `bark.`: Bypass only the paths the iOS app needs.
-3. `public-immich.`: a rate-limit rule (one is free).
+3. `public-immich.`: a rate-limit rule.
 4. `cloudflared` in k3s (Argo, token from OpenBao), routes straight to in-cluster services, then
-   retire NPMplus. With the routes in code that's an edit to `tunnel.tf` per hostname.
+   retire NPMplus: one `service` edit per hostname in `terraform.tfvars`.
