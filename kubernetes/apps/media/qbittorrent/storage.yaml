@@ -10,9 +10,9 @@
 # The PV/PVC got NEW names (qbittorrent-media*) because a PV's nfs spec is immutable: Argo creates the
 # new pair, and Sync with Prune removes the old claim. The old PV is Retain → delete it by hand.
 #
-# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner media:homelab = 2001:2000):
+# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner arr:homelab = 2103:2000):
 #    mkdir -p /mnt/tank/media/torrents/{incomplete,movies,tv}
-#    chown -R 2001:2000 /mnt/tank/media/torrents && chmod -R 775 /mnt/tank/media/torrents
+#    chown -R 2103:2000 /mnt/tank/media/torrents && chmod -R 775 /mnt/tank/media/torrents
 ---
 apiVersion: v1
 kind: PersistentVolume

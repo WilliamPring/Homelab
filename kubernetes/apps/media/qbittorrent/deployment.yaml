@@ -60,7 +60,7 @@ spec:
               if [ ! -f /config/qBittorrent/qBittorrent.conf ]; then
                 echo "seeding qBittorrent.conf from ConfigMap"
                 cp /seed/qBittorrent.conf /config/qBittorrent/qBittorrent.conf
-                chown -R 2001:2000 /config
+                chown -R 2103:2000 /config
               else
                 echo "qBittorrent.conf exists — keeping it"
               fi
@@ -143,8 +143,8 @@ spec:
           env:
             - name: TZ
               value: "America/Vancouver"
-            - name: PUID                # linuxserver images drop to this uid:gid → TrueNAS media:homelab
-              value: "2001"            # the same uid as Sonarr/Radarr, so they can hardlink and clean up
+            - name: PUID                # linuxserver images drop to this uid:gid → TrueNAS arr:homelab
+              value: "2103"            # the same uid as Sonarr/Radarr, so they can hardlink and clean up
             - name: PGID
               value: "2000"
             - name: UMASK

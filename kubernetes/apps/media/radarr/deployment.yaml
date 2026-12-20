@@ -38,9 +38,9 @@ spec:
             - name: TZ
               value: "America/Vancouver"
             # LinuxServer's init starts as root, chowns /config, then drops to this uid:gid.
-            # 2001:2000 = TrueNAS `media` user + `homelab` group: the owner of tank/media.
+            # 2103:2000 = TrueNAS `arr` user + `homelab` group: the owner of tank/media.
             - name: PUID
-              value: "2001"
+              value: "2103"
             - name: PGID
               value: "2000"
             - name: UMASK

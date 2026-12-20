@@ -21,7 +21,7 @@ Seerr ──request──▶ Sonarr / Radarr ──search──▶ Prowlarr ─�
 
 - Manifests: `kubernetes/apps/media/{prowlarr,sonarr,radarr,bazarr}/`, namespace `media`. Manual sync. Renovate PRs carry `db-migration`.
 - Images: LinuxServer, **stable** tags only (`<version>-ls<n>`). A regex rule in `renovate.json` parses them and skips the develop/nightly tags.
-- Runs as `media` (PUID 2001, PGID 2000 `homelab`), UMASK 002, same as qBittorrent.
+- Runs as `arr` (PUID 2103, PGID 2000 `homelab`), UMASK 002, same as qBittorrent.
 - Config (`config.xml`, logs, posters) on local-path. The databases are on the Postgres LXC, so there is no SQLite on NFS and no state to lose with a node.
 - Secrets: OpenBao `homelab/{sonarr,radarr,prowlarr}` → `API_KEY`, `POSTGRES_PASSWORD`; `homelab/bazarr` → `POSTGRES_PASSWORD`.
 
@@ -29,7 +29,7 @@ Seerr ──request──▶ Sonarr / Radarr ──search──▶ Prowlarr ─�
 A finished download and its library copy are the **same file** (a hardlink): no second copy on disk, and qBittorrent keeps seeding while Jellyfin plays it. A hardlink only works inside one filesystem. So qBittorrent, Sonarr and Radarr all mount the whole `tank/media` dataset at the same `/data` path. Never split `torrents/` and `library/` into separate datasets or separate mounts, or imports silently become copies.
 
 ```
-/mnt/tank/media            (dataset tank/media, owner 2001:2000, 775)
+/mnt/tank/media            (dataset tank/media, owner 2103:2000, 775)
 ├── torrents/{incomplete,tv,movies}   qBittorrent
 └── library/{tv,movies}               Sonarr / Radarr import here; Jellyfin + Bazarr read
     (library/manga, books, … are Kavita/Calibre's, untouched)
@@ -39,7 +39,7 @@ A finished download and its library copy are the **same file** (a hardlink): no 
 1. **TrueNAS**, as root:
    ```bash
    mkdir -p /mnt/tank/media/torrents/{incomplete,tv,movies} /mnt/tank/media/library/{tv,movies}
-   chown -R 2001:2000 /mnt/tank/media/torrents /mnt/tank/media/library/tv /mnt/tank/media/library/movies
+   chown -R 2103:2000 /mnt/tank/media/torrents /mnt/tank/media/library/tv /mnt/tank/media/library/movies
    chmod -R 775 /mnt/tank/media/torrents /mnt/tank/media/library/tv /mnt/tank/media/library/movies
    ```
 2. **qBittorrent onto TrueNAS** first: `qbittorrent.md` → Move to TrueNAS.
@@ -83,6 +83,6 @@ The tiles have no widgets yet. A widget needs the app's API key as a `HOMEPAGE_V
 
 ## Gotchas
 - Pod crash-loops on start with a Postgres error: the DB, role or pg_hba line is missing, or the password in OpenBao is stale (re-running the script resets it).
-- `Permission denied` on import: the folder isn't owned by 2001:2000 or isn't group-writable. `ls -ln /mnt/tank/media/library` on TrueNAS.
+- `Permission denied` on import: the folder isn't owned by 2103:2000 or isn't group-writable. `ls -ln /mnt/tank/media/library` on TrueNAS.
 - Prowlarr searches go out from your home IP, not Mullvad. Only qBittorrent's peer traffic is VPN-only.
 - A tracker behind a Cloudflare challenge needs FlareSolverr. Not deployed.

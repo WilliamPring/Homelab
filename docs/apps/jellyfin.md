@@ -5,7 +5,7 @@ Movie and TV server for what Sonarr and Radarr bring in. `https://jellyfin.willi
 - Manifests: `kubernetes/apps/media/jellyfin/`, namespace `media`, on the 32GB worker. Manual sync. Renovate PRs carry `db-migration`.
 - Library: NFS **read-only** from TrueNAS `/mnt/tank/media/library`, mounted at `/data/library`: the same paths Sonarr and Radarr use.
 - State: SQLite, metadata and artwork on local-path (`jellyfin-config`, 20Gi). Not NFS: SQLite locking breaks on network filesystems. Transcodes and image cache go to an `emptyDir` (`/cache`).
-- Runs as `media` (2001:2000). No secret: users are Jellyfin's own.
+- Runs as `arr` (2103:2000). No secret: users are Jellyfin's own.
 
 ## Setup
 1. The TrueNAS folders from `arr-stack.md` → Setup step 1.
@@ -29,6 +29,6 @@ No built-in OIDC. The third-party SSO plugin (9p4/jellyfin-plugin-sso) adds it f
 Dashboard → Backups writes a backup into `/config`, which is on the same local disk. That protects against a bad upgrade, not a lost node. The media itself is on TrueNAS. Losing `/config` loses users and watch history, and a rescan rebuilds the rest.
 
 ## Gotchas
-- Empty library: check the folder is readable by 2001 (`ls -ln /mnt/tank/media/library` on TrueNAS), then Scan All Libraries.
+- Empty library: check the folder is readable by 2103 (`ls -ln /mnt/tank/media/library` on TrueNAS), then Scan All Libraries.
 - New episodes don't appear: NFS sends no change events, so set up the Sonarr/Radarr Connect step above (or a scheduled scan).
 - OOMKilled during the first scan of a big library: raise `limits.memory` in `deployment.yaml`. The worker is already near its RAM limit, so check Grafana first.

@@ -35,7 +35,7 @@ spec:
         immich-node: "true"     # the 32GB worker: library scans and CPU transcodes are the heavy part
       enableServiceLinks: false
       securityContext:
-        runAsUser: 2001         # TrueNAS `media` — reads tank/media/library
+        runAsUser: 2103         # TrueNAS `arr` — reads tank/media/library
         runAsGroup: 2000        # group `homelab`
         fsGroup: 2000           # makes the local-path /config writable
         runAsNonRoot: true
