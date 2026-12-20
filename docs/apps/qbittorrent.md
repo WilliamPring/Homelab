@@ -5,7 +5,7 @@ Torrent client whose traffic only leaves through Mullvad. Gluetun (the VPN conta
 - WebUI: `https://qbittorrent.williampring.ca` (Tailscale) or `http://192.168.68.62:30080` (LAN, plain HTTP)
 - Manifests: `kubernetes/apps/media/qbittorrent/`, namespace `media`, on the 32GB worker
 - Downloads: NFS TrueNAS `tank/media` mounted at `/data`; torrents go to `/data/torrents/<category>`. The same mount as Sonarr/Radarr, so imports are hardlinks (`arr-stack.md`). Config: local-path PVC.
-- Runs as `arr` (PUID 2103, PGID 2000), UMASK 002.
+- Runs as `arr` (PUID 2103, PGID 3001), UMASK 002.
 - Secret: OpenBao `homelab/qbittorrent` → `WIREGUARD_PRIVATE_KEY`, `WIREGUARD_ADDRESSES`
 - Exit: `SERVER_COUNTRIES=Canada`, `SERVER_CITIES=Toronto` in `deployment.yaml`
 
@@ -53,7 +53,7 @@ qBittorrent moved from `192.168.68.50:/data/downloads` to TrueNAS `tank/media`, 
    ```bash
    rsync -aH --numeric-ids root@192.168.68.50:/data/downloads/complete/   /mnt/tank/media/torrents/complete/
    rsync -aH --numeric-ids root@192.168.68.50:/data/downloads/incomplete/ /mnt/tank/media/torrents/incomplete/
-   chown -R 2103:2000 /mnt/tank/media/torrents && chmod -R u+rwX,g+rwX /mnt/tank/media/torrents
+   chown -R 2103:3001 /mnt/tank/media/torrents && chmod -R u+rwX,g+rwX /mnt/tank/media/torrents
    ```
 4. Merge, then Sync qbittorrent **with Prune**: Argo creates the new PV/PVC, removes the old claim and scales back to 1. The config PVC is kept; LinuxServer's init re-owns it to 2103.
 5. The live `qBittorrent.conf` still says `/downloads` (the ConfigMap only seeds a first start). In the WebUI → Options → Downloads: Default Torrent Management Mode **Automatic**, default save path `/data/torrents`, incomplete `/data/torrents/incomplete`.

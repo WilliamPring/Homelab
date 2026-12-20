@@ -5,7 +5,7 @@ Movie and TV server for what Sonarr and Radarr bring in. `https://jellyfin.willi
 - Manifests: `kubernetes/apps/media/jellyfin/`, namespace `media`, on the 32GB worker. Manual sync. Renovate PRs carry `db-migration`.
 - Library: NFS **read-only** from TrueNAS `/mnt/tank/media/library`, mounted at `/data/library`: the same paths Sonarr and Radarr use.
 - State: SQLite, metadata and artwork on local-path (`jellyfin-config`, 20Gi). Not NFS: SQLite locking breaks on network filesystems. Transcodes and image cache go to an `emptyDir` (`/cache`).
-- Runs as `arr` (2103:2000). No secret: users are Jellyfin's own.
+- Runs as `arr` (2103:3001). No secret: users are Jellyfin's own.
 
 ## Setup
 1. The TrueNAS folders from `arr-stack.md` → Setup step 1.

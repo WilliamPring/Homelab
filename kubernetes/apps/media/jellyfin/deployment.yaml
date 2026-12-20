@@ -36,8 +36,8 @@ spec:
       enableServiceLinks: false
       securityContext:
         runAsUser: 2103         # TrueNAS `arr` — reads tank/media/library
-        runAsGroup: 2000        # group `homelab`
-        fsGroup: 2000           # makes the local-path /config writable
+        runAsGroup: 3001        # arr's main group (Navidrome reads the music through it too)
+        fsGroup: 3001           # makes the local-path /config writable
         runAsNonRoot: true
       containers:
         - name: jellyfin

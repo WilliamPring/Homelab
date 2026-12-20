@@ -33,10 +33,10 @@ spec:
           env:
             - name: TZ
               value: "America/Vancouver"
-            - name: PUID              # LinuxServer init drops to this uid:gid (arr:homelab)
+            - name: PUID              # LinuxServer init drops to this uid:gid (arr:3001)
               value: "2103"
             - name: PGID
-              value: "2000"
+              value: "3001"
             # Login on every request: Traefik's pod IP counts as "local", so DisabledForLocalAddresses
             # would let anyone in through the Ingress.
             - name: PROWLARR__AUTH__METHOD

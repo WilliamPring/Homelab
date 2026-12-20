@@ -33,10 +33,10 @@ spec:
           env:
             - name: TZ
               value: "America/Vancouver"
-            - name: PUID              # LinuxServer init drops to this uid:gid (arr:homelab)
+            - name: PUID              # LinuxServer init drops to this uid:gid (arr:3001)
               value: "2103"
             - name: PGID
-              value: "2000"
+              value: "3001"
             - name: UMASK
               value: "002"
             # Postgres LXC: role + database `bazarr` (bazarr/app/database.py reads these).

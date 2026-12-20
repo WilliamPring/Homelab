@@ -6,9 +6,9 @@
 #   config → local-path  config.xml, logs, poster cache. Rebuildable: the DB is on Postgres and the API
 #                 key in OpenBao. Losing it means re-entering settings, not losing the library.
 #
-# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner arr:homelab = 2103:2000):
+# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner arr:3001 = 2103:3001):
 #    mkdir -p /mnt/tank/media/torrents/movies /mnt/tank/media/library/movies
-#    chown 2103:2000 /mnt/tank/media/torrents /mnt/tank/media/torrents/movies /mnt/tank/media/library/movies
+#    chown 2103:3001 /mnt/tank/media/torrents /mnt/tank/media/torrents/movies /mnt/tank/media/library/movies
 #    chmod 775 /mnt/tank/media/torrents /mnt/tank/media/torrents/movies /mnt/tank/media/library/movies
 ---
 apiVersion: v1
