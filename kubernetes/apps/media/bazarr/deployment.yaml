@@ -1,0 +1,83 @@
+# Bazarr — subtitles. Reads the series/movies Sonarr and Radarr know about (via their APIs) and writes
+# .srt files NEXT TO the video in the library (docs/apps/arr-stack.md).
+#
+#   /data/library → NFS  TrueNAS tank/media/library. Same path as Sonarr/Radarr see it, so no path
+#                        mapping is needed. Only library/: Bazarr never needs torrents/.
+#   /config       → local-path  config.yaml, logs. The DATABASE is on the Postgres LXC (POSTGRES_*).
+#
+# Bazarr's own API key and login are set in its UI (Settings → General → Security). Bazarr has no env
+# override for them, unlike the Servarr apps.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bazarr
+  namespace: media
+  labels:
+    app: bazarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # RWO config volume, single writer of its DB
+  selector:
+    matchLabels:
+      app: bazarr
+  template:
+    metadata:
+      labels:
+        app: bazarr
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: bazarr
+          image: lscr.io/linuxserver/bazarr:v1.6.3-ls377   # pinned — Renovate PRs bumps
+          env:
+            - name: TZ
+              value: "America/Vancouver"
+            - name: PUID              # LinuxServer init drops to this uid:gid (media:homelab)
+              value: "2001"
+            - name: PGID
+              value: "2000"
+            - name: UMASK
+              value: "002"
+            # Postgres LXC: role + database `bazarr` (bazarr/app/database.py reads these).
+            - name: POSTGRES_ENABLED
+              value: "true"
+            - name: POSTGRES_HOST
+              value: "192.168.68.7"
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_DATABASE
+              value: "bazarr"
+            - name: POSTGRES_USERNAME
+              value: "bazarr"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: bazarr-secret, key: POSTGRES_PASSWORD }
+          ports:
+            - name: http
+              containerPort: 6767
+          # /api/system/ping is Bazarr's unauthenticated availability check.
+          readinessProbe:
+            httpGet: { path: /api/system/ping, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /api/system/ping, port: http }
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: library
+              mountPath: /data/library
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: bazarr-config
+        - name: library
+          persistentVolumeClaim:
+            claimName: bazarr-library

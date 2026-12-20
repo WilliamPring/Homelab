@@ -1,0 +1,86 @@
+# Prowlarr — the indexer manager. You add trackers/indexers here ONCE and Prowlarr pushes them to
+# Sonarr and Radarr (Settings → Apps). It searches; it never touches files (docs/apps/arr-stack.md).
+#
+#   /config → local-path  config.xml, logs. The DATABASE is on the Postgres LXC (PROWLARR__POSTGRES__*).
+#   no media mount: Prowlarr never sees a download or the library.
+#
+# ⚠️ Indexer searches leave from the cluster's normal egress (your home IP), NOT through Mullvad. Only
+#    qBittorrent's peer traffic is VPN-only. That is the usual setup: a search is an HTTPS API call.
+#    If a tracker needs Cloudflare solved, that is FlareSolverr, not added here.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prowlarr
+  namespace: media
+  labels:
+    app: prowlarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # RWO config volume, single writer of its DB
+  selector:
+    matchLabels:
+      app: prowlarr
+  template:
+    metadata:
+      labels:
+        app: prowlarr
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: prowlarr
+          image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173   # pinned — Renovate PRs bumps
+          env:
+            - name: TZ
+              value: "America/Vancouver"
+            - name: PUID              # LinuxServer init drops to this uid:gid (media:homelab)
+              value: "2001"
+            - name: PGID
+              value: "2000"
+            # Login on every request: Traefik's pod IP counts as "local", so DisabledForLocalAddresses
+            # would let anyone in through the Ingress.
+            - name: PROWLARR__AUTH__METHOD
+              value: "Forms"
+            - name: PROWLARR__AUTH__REQUIRED
+              value: "Enabled"
+            - name: PROWLARR__AUTH__APIKEY
+              valueFrom:
+                secretKeyRef: { name: prowlarr-secret, key: API_KEY }
+            - name: PROWLARR__LOG__ANALYTICSENABLED
+              value: "False"
+            # Postgres LXC: role `prowlarr`, databases `prowlarr` + `prowlarr_log`.
+            - name: PROWLARR__POSTGRES__HOST
+              value: "192.168.68.7"
+            - name: PROWLARR__POSTGRES__PORT
+              value: "5432"
+            - name: PROWLARR__POSTGRES__USER
+              value: "prowlarr"
+            - name: PROWLARR__POSTGRES__PASSWORD
+              valueFrom:
+                secretKeyRef: { name: prowlarr-secret, key: POSTGRES_PASSWORD }
+            - name: PROWLARR__POSTGRES__MAINDB
+              value: "prowlarr"
+            - name: PROWLARR__POSTGRES__LOGDB
+              value: "prowlarr_log"
+          ports:
+            - name: http
+              containerPort: 9696
+          readinessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 50m, memory: 192Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: prowlarr-config

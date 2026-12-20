@@ -1,0 +1,15 @@
+# Seerr storage: config only (settings.json, logs). The DB (users, requests) is on Postgres.
+# Losing this volume means re-running the setup wizard, not losing requests.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seerr-config
+  namespace: media
+  labels:
+    app: seerr
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,82 @@
+# Seerr — the request page: browse/search movies and shows, press Request, and Seerr hands it to Radarr
+# or Sonarr. People sign in with their JELLYFIN account (docs/apps/seerr.md). Seerr is the 2025 merge of
+# Overseerr and Jellyseerr.
+#
+#   /app/config → local-path  settings.json (API keys of Jellyfin/Sonarr/Radarr, entered in the UI) +
+#                 logs. The DATABASE is on the Postgres LXC (DB_TYPE=postgres), not SQLite here.
+#   no media mount: Seerr only talks to the other apps' APIs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seerr
+  namespace: media
+  labels:
+    app: seerr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # RWO config volume, single instance
+  selector:
+    matchLabels:
+      app: seerr
+  template:
+    metadata:
+      labels:
+        app: seerr
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        # The image's `node` user (USER node:node in seerr's Dockerfile). Its files in /app are owned
+        # by 1000, so keep it; it never touches NFS. Numeric here so runAsNonRoot can verify it.
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000           # makes the local-path /app/config writable
+        runAsNonRoot: true
+      containers:
+        - name: seerr
+          image: ghcr.io/seerr-team/seerr:v3.5.2   # pinned — Renovate PRs bumps (db-migration label)
+          env:
+            - name: TZ
+              value: "America/Vancouver"
+            - name: LOG_LEVEL
+              value: "info"
+            # Postgres LXC: role + database `seerr` (server/datasource.ts reads these).
+            - name: DB_TYPE
+              value: "postgres"
+            - name: DB_HOST
+              value: "192.168.68.7"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              value: "seerr"
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef: { name: seerr-secret, key: DB_PASS }
+            - name: DB_NAME
+              value: "seerr"
+          ports:
+            - name: http
+              containerPort: 5055
+          # /api/v1/status is public (registered before the auth middleware).
+          readinessProbe:
+            httpGet: { path: /api/v1/status, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /api/v1/status, port: http }
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - name: config
+              mountPath: /app/config
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: seerr-config

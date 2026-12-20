@@ -1,0 +1,103 @@
+# Radarr — Movies: watches Prowlarr's indexers, sends grabs to qBittorrent, then imports the
+# finished movie into the library with a HARDLINK (docs/apps/arr-stack.md).
+#
+#   /data   → NFS  TrueNAS tank/media, the WHOLE dataset (torrents/ + library/). One mount on
+#                  purpose: a hardlink only works inside one filesystem, and qBittorrent mounts the
+#                  same dataset at the same /data path, so the paths it reports exist here as-is.
+#   /config → local-path  config.xml, logs, poster cache. The DATABASE is not here: it is on the
+#                  Postgres LXC (RADARR__POSTGRES__*), so no SQLite ever sits on NFS.
+#
+# Every RADARR__<SECTION>__<KEY> env var overrides config.xml (Servarr's .NET configuration).
+# Image: LinuxServer, the STABLE branch. Its develop-* tags are skipped by the Renovate rule.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: radarr
+  namespace: media
+  labels:
+    app: radarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # RWO config volume, and Radarr assumes it is the only writer of its DB
+  selector:
+    matchLabels:
+      app: radarr
+  template:
+    metadata:
+      labels:
+        app: radarr
+    spec:
+      # A Service named `radarr` would inject RADARR_PORT=tcp://… . Servarr reads RADARR__* (double
+      # underscore), so it would not collide, but nothing here needs service links.
+      enableServiceLinks: false
+      containers:
+        - name: radarr
+          image: lscr.io/linuxserver/radarr:7.0.3.10918-ls331   # pinned — Renovate PRs bumps
+          env:
+            - name: TZ
+              value: "America/Vancouver"
+            # LinuxServer's init starts as root, chowns /config, then drops to this uid:gid.
+            # 2001:2000 = TrueNAS `media` user + `homelab` group: the owner of tank/media.
+            - name: PUID
+              value: "2001"
+            - name: PGID
+              value: "2000"
+            - name: UMASK
+              value: "002"              # files 664 / dirs 775: the group can manage what Radarr writes
+            # ── auth: a login on every request. "DisabledForLocalAddresses" would let anyone in
+            #    through the Ingress: Traefik's pod IP (10.42.x) counts as a local address.
+            - name: RADARR__AUTH__METHOD
+              value: "Forms"
+            - name: RADARR__AUTH__REQUIRED
+              value: "Enabled"
+            # Fixed API key from OpenBao, so Prowlarr, Seerr and Bazarr can be wired to a key that
+            # survives losing /config. Without it Radarr would invent a new one.
+            - name: RADARR__AUTH__APIKEY
+              valueFrom:
+                secretKeyRef: { name: radarr-secret, key: API_KEY }
+            - name: RADARR__LOG__ANALYTICSENABLED
+              value: "False"
+            # ── database: Postgres LXC, role `radarr`, databases `radarr` + `radarr_log`
+            #    (scripts/postgres-app-setup.sh radarr radarr_log). Radarr creates its tables.
+            - name: RADARR__POSTGRES__HOST
+              value: "192.168.68.7"
+            - name: RADARR__POSTGRES__PORT
+              value: "5432"
+            - name: RADARR__POSTGRES__USER
+              value: "radarr"
+            - name: RADARR__POSTGRES__PASSWORD
+              valueFrom:
+                secretKeyRef: { name: radarr-secret, key: POSTGRES_PASSWORD }
+            - name: RADARR__POSTGRES__MAINDB
+              value: "radarr"
+            - name: RADARR__POSTGRES__LOGDB
+              value: "radarr_log"
+          ports:
+            - name: http
+              containerPort: 7878
+          # /ping answers 200 without auth (Servarr's health endpoint).
+          readinessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: media
+              mountPath: /data
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: radarr-config
+        - name: media
+          persistentVolumeClaim:
+            claimName: radarr-media
