@@ -28,7 +28,7 @@ spec:
   mountOptions: [ro]
   nfs:
     server: "192.168.68.106"                 # TrueNAS
-    path: /mnt/tank/media/library/music      # dataset tank/media
+    path: /mnt/tank/media/music      # dataset tank/media
     readOnly: true
 ---
 apiVersion: v1
