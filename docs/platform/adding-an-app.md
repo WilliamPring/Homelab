@@ -18,7 +18,7 @@ Checklist. Copy `kubernetes/templates/app/` (or `kubernetes/apps/apps/wealthfoli
 `make validate && make conventions && make lint`, and `make render APP=kubernetes/apps/<ns>/<app>` to eyeball the output.
 
 ## Outside the cluster (before Sync)
-- Cloudflare DNS: `<app>` → master's Tailscale IP, grey cloud.
+- Cloudflare DNS: `<app>` → master's Tailscale IP, grey cloud. Once the OpenTofu wildcard `*` record is applied (`docs/platform/opentofu.md`), new apps need no record: `dig +short <app>.williampring.ca` should already show the `100.x`.
 - NFS: `mkdir -p /data/<folder> && chown -R 1000:1000 /data/<folder>` on 192.168.68.50.
 - DB: `sh scripts/postgres-app-setup.sh <app>` on the Postgres LXC. Valkey ACL user: `docs/platform/redis.md`.
 - Secrets: `bao kv put homelab/<app> KEY=…` before the first Sync. ESO writes nothing until every key exists.

@@ -14,6 +14,7 @@ GitHub Actions checks every push and PR. It reads the repo only and never touche
   - G: warn on missing readiness probe or resources
 - `lint`: yamllint (pinned)
 - `renovate-config`: `renovate.json` parses under `--strict`, using a pinned Renovate
+- `opentofu`: `tofu fmt -check` + `tofu validate` on `opentofu/` with the pinned OpenTofu and provider. No credentials: it never plans or applies (you do, by hand: `docs/platform/opentofu.md`). **Not a required check yet**: add `opentofu (fmt · validate)` in Settings → Branches if you want it to block merges.
 - `render-diff`: not a gate. Posts the rendered before/after diff of every app on the PR, so a one-line chart bump shows what really changes.
 
 ## Local
@@ -22,6 +23,7 @@ make check        # everything
 make conventions  # fast, no helm
 make validate     # needs kubectl, helm, ruby, kubeconform
 make lint
+make tofu-check   # opentofu/: fmt + validate (needs tofu)
 make hooks        # pre-commit hooks, once per clone
 ```
 
@@ -33,6 +35,7 @@ make hooks        # pre-commit hooks, once per clone
   PR waits forever for a check name that never reports.
 - "Allow auto-merge" is on, so Renovate uses GitHub's native auto-merge: GitHub merges the moment the required checks
   pass. Never remove the required checks while it is on — GitHub would then merge instantly, red or not.
+- OpenTofu is pinned exactly in `validate.yaml` (`OPENTOFU_VERSION` + sha256). `required_version` in `opentofu/cloudflare/versions.tf` is a range (`~> 1.13.0`) so a package-manager `tofu` works locally; a Renovate bump past 1.13.x needs that range raised too. Paste the new hash like Helm's.
 - Helm is pinned in `validate.yaml` (`HELM_VERSION` + sha256), not taken from the runner image, which changes under you.
   Held at 4.3.2 until immich-app/immich-charts#428 is fixed (see `docs/apps/immich.md`).
 - The Renovate job runs the validator with `--strict`: a config that only needs MIGRATING fails it. When a Renovate bump

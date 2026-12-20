@@ -19,7 +19,7 @@ Argo CD  →  deploys the apps from this git repo    (declarative; shows the dif
 | Networking | Tailscale (mesh VPN), LAN `192.168.68.0/24` |
 | Ingress / TLS | Traefik (bundled) + cert-manager + Let's Encrypt (Cloudflare DNS-01) |
 | GitOps | Argo CD |
-| Provisioning | Ansible |
+| Provisioning | Ansible (nodes) · OpenTofu (Cloudflare: Access + wildcard DNS) |
 | Data (external to cluster) | Postgres LXC · NFS file-server LXC |
 
 ## Apps

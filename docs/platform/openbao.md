@@ -5,6 +5,9 @@ Git holds key names only, never values.
 
 - UI: `https://192.168.68.91:8200`, method Username, user `william`
 - Mount: KV v2 at `homelab/`, one entry per app (`homelab/<app>`)
+- Mount: KV v2 at `operator/`, for secrets only a person uses, never the cluster. ESO's `eso-read` policy covers `homelab/*` only, so it can't read these.
+  `operator/opentofu` holds `CLOUDFLARE_API_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (R2 state bucket) and `TF_VAR_state_passphrase`,
+  loaded by `source scripts/tofu-env.sh` (`docs/platform/opentofu.md`). The passphrase is also in the password manager: without it the state can't be read.
 - Unlock key + root token: `/etc/openbao/openbao.env` on the LXC, and in the password manager
 
 ## Where it runs

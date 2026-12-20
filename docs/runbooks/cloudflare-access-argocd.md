@@ -2,7 +2,7 @@
 
 `https://deploy.williampring.ca` is reachable from the whole internet (Cloudflare tunnel → NPMplus → Argo's NodePort). Argo can deploy anything to the cluster, so its own login shouldn't be the only thing in front of it. Cloudflare Access adds a login at Cloudflare's edge: a request without a valid Access session never reaches the tunnel.
 
-Nothing in the cluster changes, and there's nothing to sync: this is all configured in the Cloudflare dashboard. Menu names shift a little between Cloudflare UI versions.
+Nothing in the cluster changes, and there's nothing to sync. The Access apps and policies are **code**: `opentofu/cloudflare/access.tf`, applied with OpenTofu (`docs/platform/opentofu.md`). Don't edit them in the dashboard: the next `tofu apply` undoes it.
 
 ## What you end up with
 | Path | Who gets through |
@@ -11,6 +11,18 @@ Nothing in the cluster changes, and there's nothing to sync: this is all configu
 | `deploy.williampring.ca/healthz` | Everyone (Bypass). Gatus's edge check needs it; it only says "Argo is up". |
 
 ## Setup
+Follow `docs/platform/opentofu.md` → First-time setup. In the dashboard you only create the Zero Trust organization (team name, **Free** plan) and check that **One-time PIN** is on; OpenTofu creates the two applications and the `owner` / `everyone-bypass` policies:
+
+| Access app | Destination | Policy |
+|---|---|---|
+| `Argo CD` | `deploy.williampring.ca` | `owner`: Allow, your email, 24h |
+| `Argo CD healthz` | `deploy.williampring.ca/healthz` | `everyone-bypass`: Bypass, Everyone |
+
+Without the second one, Gatus's `deploy.williampring.ca` check is redirected to the login page and alerts. Cloudflare applies the most specific path, so only `/healthz` is open.
+
+## Manual fallback (break-glass only)
+If OpenTofu is unavailable and Access must exist *now*, the same thing by hand. Menu names shift a little between Cloudflare UI versions. Afterwards, delete these hand-made apps and `tofu apply` again, or `tofu import` them, so the code owns them again.
+
 1. **Zero Trust, first time only.** Cloudflare dashboard → **Zero Trust** (`one.dash.cloudflare.com`). Pick a team name and the **Free** plan (up to 50 users). It may ask for a card even on Free.
 2. **Login method.** Settings → Authentication → Login methods: make sure **One-time PIN** is on (it usually is by default). Cloudflare emails a code; there's no other account to manage, and nothing depends on the homelab being up.
 3. **Protect Argo.** Access → Applications → **Add an application → Self-hosted**:
@@ -47,4 +59,4 @@ Then open `https://deploy.williampring.ca` in a private window: Cloudflare asks 
 - Pocket ID as the login instead of email codes: Cloudflare's servers would need to reach Pocket ID from the internet, and `id.williampring.ca` is Tailscale-only. Not possible without publishing it through the tunnel.
 
 ## Undo
-Zero Trust → Access → Applications → delete both `Argo CD` applications. Argo is then public with only its own login again.
+Remove the two applications (and the policies, if nothing else uses them) from `opentofu/cloudflare/access.tf`, merge, `make tofu-plan` + `make tofu-apply`. Argo is then public with only its own login again. Break-glass: delete them in Zero Trust → Access → Applications; the next `tofu apply` recreates them unless the code changed too.

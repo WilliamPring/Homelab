@@ -8,9 +8,10 @@
 #                collisions, image pinning, secretKeyRef ↔ Secret keys, ingress hosts
 #   lint         yamllint
 #   renovate     renovate.json is valid
+#   opentofu     opentofu/: fmt + validate against the pinned provider (never plans or applies)
 #
-# These four job names are REQUIRED checks in `main`'s branch protection: a red or pending run
-# blocks a PR merge (Renovate's included). Renaming a job = update branch protection the same day,
+# The first four job names are REQUIRED checks in `main`'s branch protection: a red or pending run
+# blocks a PR merge (Renovate's included). `opentofu` is not required (yet): add it there to make it one. Renaming a job = update branch protection the same day,
 # or every PR waits forever on a check that no longer exists. See docs/platform/ci.md.
 name: validate
 
@@ -52,6 +53,12 @@ env:
   YAMLLINT_VERSION: 1.38.0
   # renovate: datasource=npm depName=renovate
   RENOVATE_VERSION: 45.35.2
+  # OpenTofu for opentofu/ (Cloudflare). Must fall inside required_version (~> 1.13.0) in
+  # opentofu/cloudflare/versions.tf. Renovate bumps this; you paste the hash:
+  #   curl -sSL https://github.com/opentofu/opentofu/releases/download/v<ver>/tofu_<ver>_SHA256SUMS | grep linux_amd64.tar.gz
+  # renovate: datasource=github-releases depName=opentofu/opentofu
+  OPENTOFU_VERSION: 1.13.12
+  OPENTOFU_SHA256: febcebe26ebe2929634b30af516666aa37ca41a96d327c05282180e3f135eaa7
 
 jobs:
   manifests:
@@ -122,3 +129,26 @@ jobs:
       # Pinned like yamllint. Unpinned, `npx renovate` isn't "latest": npm picks the newest
       # version whose engines accept the running Node, which is how 37.x got in.
       - run: npx --yes --package "renovate@${RENOVATE_VERSION}" -- renovate-config-validator --strict renovate.json
+
+  opentofu:
+    name: opentofu (fmt · validate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install OpenTofu (pinned)
+        run: |
+          set -euo pipefail
+          curl -sSL -o tofu.tar.gz \
+            "https://github.com/opentofu/opentofu/releases/download/v${OPENTOFU_VERSION}/tofu_${OPENTOFU_VERSION}_linux_amd64.tar.gz"
+          echo "${OPENTOFU_SHA256}  tofu.tar.gz" | sha256sum -c -
+          sudo tar -xzf tofu.tar.gz -C /usr/local/bin tofu
+          rm tofu.tar.gz
+          tofu version
+      # No credentials here, on purpose: CI never plans or applies. -backend=false skips R2;
+      # validate still downloads the pinned provider and checks every attribute against it.
+      - run: tofu fmt -check -recursive -diff opentofu
+      - working-directory: opentofu/cloudflare
+        run: tofu init -backend=false -input=false && tofu validate
