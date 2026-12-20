@@ -33,10 +33,12 @@ spec:
       # so it does not collide — off anyway, like Wealthfolio.
       enableServiceLinks: false
       securityContext:
-        runAsUser: 2001       # TrueNAS `media` user — the media stack's uid (per-app uid plan)
-        runAsGroup: 2000      # group `homelab`
-        fsGroup: 2000         # makes the local-path data volume writable
+        runAsUser: 2102
+        runAsGroup: 2000
+        fsGroup: 2000
         runAsNonRoot: true
+        supplementalGroups:
+          - 3001
       containers:
         - name: navidrome
           image: docker.io/navidrome/navidrome:0.65.0   # pinned — Renovate PRs bumps (db-migration label)
