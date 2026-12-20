@@ -19,7 +19,14 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab" {
     # Same order as the dashboard's "Public hostnames" list, then the catch-all that every
     # remotely-managed tunnel ends with: unknown hostnames get a 404, never a service.
     ingress = concat(
-      [for r in var.tunnel_routes : { hostname = "${r.hostname}.${var.domain}", service = r.service }],
+      [for r in var.tunnel_routes : {
+        hostname = "${r.hostname}.${var.domain}"
+        service  = r.service
+        # "No TLS Verify" in the dashboard: the origin (NPMplus) has a cert cloudflared can't verify.
+        # Per route, default off. Leaving it out of the code is what turned it off on the first
+        # apply (502 on deploy. and public-immich.).
+        origin_request = r.no_tls_verify ? { no_tls_verify = true } : null
+      }],
       [{ service = "http_status:404" }],
     )
   }

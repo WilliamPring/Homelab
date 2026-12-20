@@ -49,8 +49,9 @@ variable "tunnel_name" {
 variable "tunnel_routes" {
   description = "The tunnel's Public hostnames, top to bottom as the dashboard lists them: subdomain (no domain) + service URL."
   type = list(object({
-    hostname = string
-    service  = string
+    hostname      = string
+    service       = string
+    no_tls_verify = optional(bool, false) # the dashboard's "No TLS Verify" (route → Additional application settings → TLS)
   }))
 
   validation {
