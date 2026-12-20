@@ -49,3 +49,19 @@ resource "cloudflare_zero_trust_access_application" "argocd_healthz" {
   ]
   app_launcher_visible = false
 }
+
+# Pulse (pulse.williampring.ca) reaches the internet through the Cloudflare tunnel, like Argo.
+# An admin/monitoring UI, so the same "owner only" policy. No Gatus check goes through it.
+resource "cloudflare_zero_trust_access_application" "pulse" {
+  account_id       = var.account_id
+  name             = "Pulse"
+  type             = "self_hosted"
+  session_duration = "24h"
+  destinations = [
+    { type = "public", uri = "pulse.${var.domain}" },
+  ]
+  policies = [
+    { id = cloudflare_zero_trust_access_policy.owner.id, precedence = 1 },
+  ]
+  app_launcher_visible = false
+}
