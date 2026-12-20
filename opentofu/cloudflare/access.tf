@@ -1,5 +1,5 @@
-# Cloudflare Access in front of Argo CD (deploy.williampring.ca, the only internet-facing admin UI).
-# Why and how to test: docs/runbooks/cloudflare-access-argocd.md
+# Cloudflare Access: the login in front of the tunnel hostnames. WHICH apps get it is decided in
+# apps.tf; this file only says how. Why and how to test: docs/runbooks/cloudflare-access-argocd.md
 
 # Reusable policies: defined once, attached to apps by id.
 resource "cloudflare_zero_trust_access_policy" "owner" {
@@ -21,13 +21,16 @@ resource "cloudflare_zero_trust_access_policy" "everyone_bypass" {
   ]
 }
 
-resource "cloudflare_zero_trust_access_application" "argocd" {
+# One login per "owner" app in apps.tf (today: Argo CD, Pulse).
+resource "cloudflare_zero_trust_access_application" "app" {
+  for_each = local.owner_apps
+
   account_id       = var.account_id
-  name             = "Argo CD"
+  name             = each.value.title
   type             = "self_hosted"
   session_duration = "24h"
   destinations = [
-    { type = "public", uri = "deploy.${var.domain}" },
+    { type = "public", uri = "${each.key}.${var.domain}" },
   ]
   policies = [
     { id = cloudflare_zero_trust_access_policy.owner.id, precedence = 1 },
@@ -35,33 +38,19 @@ resource "cloudflare_zero_trust_access_application" "argocd" {
   app_launcher_visible = false
 }
 
-# Gatus's edge check (and nothing else useful) needs /healthz without a login. Cloudflare uses
-# the most specific path, so only this path is open; it only says "Argo is up".
-resource "cloudflare_zero_trust_access_application" "argocd_healthz" {
+# The paths an "owner" app opens to everyone (today: deploy./healthz for Gatus's edge check).
+# Cloudflare uses the most specific path, so only that path skips the login.
+resource "cloudflare_zero_trust_access_application" "public_path" {
+  for_each = local.public_paths
+
   account_id = var.account_id
-  name       = "Argo CD healthz"
+  name       = each.value.title
   type       = "self_hosted"
   destinations = [
-    { type = "public", uri = "deploy.${var.domain}/healthz" },
+    { type = "public", uri = "${each.value.host}.${var.domain}/${each.value.path}" },
   ]
   policies = [
     { id = cloudflare_zero_trust_access_policy.everyone_bypass.id, precedence = 1 },
-  ]
-  app_launcher_visible = false
-}
-
-# Pulse (pulse.williampring.ca) reaches the internet through the Cloudflare tunnel, like Argo.
-# An admin/monitoring UI, so the same "owner only" policy. No Gatus check goes through it.
-resource "cloudflare_zero_trust_access_application" "pulse" {
-  account_id       = var.account_id
-  name             = "Pulse"
-  type             = "self_hosted"
-  session_duration = "24h"
-  destinations = [
-    { type = "public", uri = "pulse.${var.domain}" },
-  ]
-  policies = [
-    { id = cloudflare_zero_trust_access_policy.owner.id, precedence = 1 },
   ]
   app_launcher_visible = false
 }

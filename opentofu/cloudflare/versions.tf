@@ -1,8 +1,9 @@
 # OpenTofu owns the Cloudflare account's config: Access apps + policies and the wildcard DNS
 # record (for now). Ansible owns the nodes, Argo owns the apps. Docs: docs/platform/opentofu.md
 terraform {
-  # Exact pins, like everything else in this repo. CI installs this same version
-  # (OPENTOFU_VERSION in .github/workflows/validate.yaml): bump both together.
+  # Any 1.13.x patch, so a package-manager tofu (pacman, brew) a patch behind or ahead works.
+  # CI is the exact pin (OPENTOFU_VERSION in .github/workflows/validate.yaml). A new minor
+  # (1.14) is a deliberate, reviewed change here. The provider below stays exact.
   required_version = "~> 1.13.0"
 
   required_providers {
