@@ -1,42 +1,49 @@
 # qBittorrent storage.
-#   downloads → NFS /data/downloads   — finished + in-progress torrents. Precious-ish (survives a rebuild).
-#                                       qBittorrent writes incomplete/ while downloading, complete/ when done.
-#   config    → local-path PVC        — qBittorrent.conf, the torrent list, resume data. Rebuildable: lose it
-#                                       and qBittorrent re-seeds its config from the ConfigMap; re-add torrents.
+#   media  → NFS  TrueNAS tank/media (the WHOLE dataset) at /data. qBittorrent writes torrents/<category>/;
+#                 Sonarr/Radarr mount the same dataset at the same /data and HARDLINK finished files into
+#                 library/. A hardlink only works inside one filesystem, so this must stay one dataset +
+#                 one mount (TRaSH guides layout). Precious-ish: survives a rebuild.
+#   config → local-path PVC  qBittorrent.conf, the torrent list, resume data. Rebuildable: lose it and
+#                 qBittorrent re-seeds its config from the ConfigMap; re-add torrents.
 #
-# ⚠️ PREREQ on the file server (192.168.68.50), once:
-#    mkdir -p /data/downloads/{complete,incomplete} && chown -R 1000:1000 /data/downloads && chmod -R 775 /data/downloads
+# Moved from 192.168.68.50:/data/downloads in Dec 2026 (docs/apps/qbittorrent.md → Move to TrueNAS).
+# The PV/PVC got NEW names (qbittorrent-media*) because a PV's nfs spec is immutable: Argo creates the
+# new pair, and Sync with Prune removes the old claim. The old PV is Retain → delete it by hand.
+#
+# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner arr:3001 = 2103:3001):
+#    mkdir -p /mnt/tank/media/torrents/{incomplete,movies,tv}
+#    chown -R 2103:3001 /mnt/tank/media/torrents && chmod -R 775 /mnt/tank/media/torrents
 ---
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: qbittorrent-downloads-nfs
+  name: qbittorrent-media-nfs
   labels:
     app: qbittorrent
 spec:
   capacity:
-    storage: 500Gi
+    storage: 10Ti            # nominal: NFS doesn't enforce it, the TrueNAS dataset does
   accessModes: [ReadWriteMany]
   persistentVolumeReclaimPolicy: Retain      # deleting the claim never deletes the files
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"
-    path: /data/downloads
+    server: "192.168.68.106"                 # TrueNAS
+    path: /mnt/tank/media                    # dataset tank/media
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: qbittorrent-downloads
+  name: qbittorrent-media
   namespace: media
   labels:
     app: qbittorrent
 spec:
   accessModes: [ReadWriteMany]
   storageClassName: ""
-  volumeName: qbittorrent-downloads-nfs
+  volumeName: qbittorrent-media-nfs
   resources:
     requests:
-      storage: 500Gi
+      storage: 10Ti
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

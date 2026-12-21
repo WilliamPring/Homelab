@@ -19,8 +19,8 @@
 #                 qbittorrent keeps kubelet's /etc/resolv.conf and asks CoreDNS → your ISP sees every
 #                 tracker name you look up. Payload hidden, metadata leaked.
 #
-#   data   → NFS /data/downloads (complete/ + incomplete/) · config → local-path PVC
-#   before first Sync: Mullvad key in OpenBao homelab/qbittorrent, NFS folder, DNS record (docs/apps/qbittorrent.md)
+#   media  → NFS TrueNAS tank/media at /data (torrents/ here, library/ for the *arrs) · config → local-path PVC
+#   before first Sync: Mullvad key in OpenBao homelab/qbittorrent, TrueNAS folders (docs/apps/qbittorrent.md)
 #   docs: https://github.com/qdm12/gluetun-wiki · docs/apps/qbittorrent.md
 apiVersion: apps/v1
 kind: Deployment
@@ -60,7 +60,7 @@ spec:
               if [ ! -f /config/qBittorrent/qBittorrent.conf ]; then
                 echo "seeding qBittorrent.conf from ConfigMap"
                 cp /seed/qBittorrent.conf /config/qBittorrent/qBittorrent.conf
-                chown -R 1000:1000 /config
+                chown -R 2103:3001 /config
               else
                 echo "qBittorrent.conf exists — keeping it"
               fi
@@ -103,7 +103,7 @@ spec:
             - name: FIREWALL_OUTBOUND_SUBNETS
               value: "10.42.0.0/16"   # k3s POD CIDR only. This governs connections this pod STARTS over
                                       # eth0 — replies to Traefik ride conntrack and need no hole. It is
-                                      # here so qbittorrent can reach other pods (an *arr app) later.
+                                      # here so qbittorrent can reach other pods if it ever needs to.
                                       # The service CIDR 10.43.0.0/16 is deliberately NOT here: the only
                                       # thing it ever reached was CoreDNS, which is exactly the leak
                                       # dnsPolicy: None closes. Neither range can reach the internet.
@@ -143,10 +143,12 @@ spec:
           env:
             - name: TZ
               value: "America/Vancouver"
-            - name: PUID                # linuxserver images drop to this uid → matches NFS (1000:1000)
-              value: "1000"
+            - name: PUID                # linuxserver images drop to this uid:gid → TrueNAS arr:3001
+              value: "2103"            # the same uid as Sonarr/Radarr, so they can hardlink and clean up
             - name: PGID
-              value: "1000"
+              value: "3001"
+            - name: UMASK
+              value: "002"             # files 664 / dirs 775: group 3001 can manage downloads
             - name: WEBUI_PORT
               value: "8080"
           ports:
@@ -155,8 +157,8 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-            - name: downloads
-              mountPath: /downloads
+            - name: media
+              mountPath: /data
           readinessProbe:
             httpGet: { path: /, port: http }
             initialDelaySeconds: 10
@@ -177,9 +179,9 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: qbittorrent-config
-        - name: downloads
+        - name: media
           persistentVolumeClaim:
-            claimName: qbittorrent-downloads
+            claimName: qbittorrent-media
         - name: seed
           configMap:
             name: qbittorrent-config
