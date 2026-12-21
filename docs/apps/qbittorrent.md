@@ -22,7 +22,11 @@ If the tunnel is down for about 90s the pod goes NotReady and Gatus alerts.
 1. Mullvad account → WireGuard configuration → Linux → Generate key → download any `.conf`.
    Copy `PrivateKey` and the **IPv4 part only** of `Address` (IPv6 breaks Gluetun). Uses one of your 5 device slots.
 2. Save both keys in OpenBao **before** syncing (see platform/openbao.md `## Add or change a secret`).
-3. On TrueNAS: the folders from `arr-stack.md` → Setup step 1.
+3. On TrueNAS, as root:
+   ```bash
+   mkdir -p /mnt/tank/media/torrents/{incomplete,tv,movies}
+   chown -R 2103:3001 /mnt/tank/media/torrents && chmod -R 775 /mnt/tank/media/torrents
+   ```
 4. Cloudflare DNS: `qbittorrent` → master's Tailscale IP, grey cloud.
 5. Sync in Argo. `Init:1/2` for a bit is Gluetun connecting; wait for `2/2`.
 6. Temp admin password: `sudo k3s kubectl logs -n media deploy/qbittorrent -c qbittorrent | grep -i password`.
@@ -47,7 +51,11 @@ Kill-switch test: `sudo k3s kubectl exec -n media deploy/qbittorrent -c gluetun 
 
 ## Move to TrueNAS (one-time, Dec 2026)
 qBittorrent moved from `192.168.68.50:/data/downloads` to TrueNAS `tank/media`, so the *arrs can hardlink. The PV/PVC got new names (`qbittorrent-media*`) because a PV's NFS server/path can't be changed in place.
-1. TrueNAS folders: `arr-stack.md` → Setup step 1.
+1. TrueNAS folders, as root:
+   ```bash
+   mkdir -p /mnt/tank/media/torrents/{incomplete,tv,movies}
+   chown -R 2103:3001 /mnt/tank/media/torrents && chmod -R 775 /mnt/tank/media/torrents
+   ```
 2. Stop it: `sudo k3s kubectl -n media scale deploy/qbittorrent --replicas=0`.
 3. Copy, on TrueNAS as root:
    ```bash
