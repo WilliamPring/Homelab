@@ -1,0 +1,27 @@
+# https://prowlarr.williampring.ca — Tailscale-only (the OpenTofu wildcard record → master Tailscale IP).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prowlarr
+  namespace: media
+  labels:
+    app: prowlarr
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - prowlarr.williampring.ca
+      secretName: prowlarr-tls
+  rules:
+    - host: prowlarr.williampring.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: prowlarr
+                port:
+                  number: 9696

@@ -13,7 +13,7 @@ kubernetes/
 
 | Namespace | Apps |
 |---|---|
-| `media` | immich, immich-prereqs, immich-public-proxy, kavita, calibre, suwayomi, navidrome, qbittorrent |
+| `media` | immich, immich-prereqs, immich-public-proxy, kavita, calibre, suwayomi, navidrome, qbittorrent, jellyfin, seerr, sonarr, radarr, prowlarr, bazarr |
 | `apps` | searxng, degoog, homepage, karakeep, actual, wealthfolio |
 | `monitoring` | gatus, bark, kube-prometheus-stack, loki, alloy |
 | `cert-manager` | cert-manager, cert-manager-issuer |

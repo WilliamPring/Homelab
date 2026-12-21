@@ -20,7 +20,7 @@ Checklist. Copy `kubernetes/templates/app/` (or `kubernetes/apps/apps/wealthfoli
 ## Outside the cluster (before Sync)
 - Cloudflare DNS: `<app>` → master's Tailscale IP, grey cloud.
 - NFS: `mkdir -p /data/<folder> && chown -R 1000:1000 /data/<folder>` on 192.168.68.50.
-- DB: `sh scripts/postgres-app-setup.sh <app>` on the Postgres LXC. Valkey ACL user: `docs/platform/redis.md`.
+- DB: `sh scripts/postgres-app-setup.sh <app> [extra_db ...]` on the Postgres LXC (extra DBs for apps that want two, like the *arrs' `<app>_log`). Valkey ACL user: `docs/platform/redis.md`.
 - Secrets: `bao kv put homelab/<app> KEY=…` before the first Sync. ESO writes nothing until every key exists.
 
 ## Push and sync

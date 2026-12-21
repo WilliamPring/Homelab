@@ -113,6 +113,42 @@ data:
         interval: 1m
         conditions: ["[STATUS] == 200"]
         alerts: [{ type: custom }]
+      - name: Jellyfin
+        group: apps
+        url: "http://jellyfin.media.svc.cluster.local:8096/health"
+        interval: 1m
+        conditions: ["[STATUS] == 200"]
+        alerts: [{ type: custom }]
+      - name: Seerr
+        group: apps
+        url: "http://seerr.media.svc.cluster.local:5055/api/v1/status"
+        interval: 1m
+        conditions: ["[STATUS] == 200"]
+        alerts: [{ type: custom }]
+      - name: Sonarr
+        group: apps
+        url: "http://sonarr.media.svc.cluster.local:8989/ping"
+        interval: 1m
+        conditions: ["[STATUS] == 200"]
+        alerts: [{ type: custom }]
+      - name: Radarr
+        group: apps
+        url: "http://radarr.media.svc.cluster.local:7878/ping"
+        interval: 1m
+        conditions: ["[STATUS] == 200"]
+        alerts: [{ type: custom }]
+      - name: Prowlarr
+        group: apps
+        url: "http://prowlarr.media.svc.cluster.local:9696/ping"
+        interval: 1m
+        conditions: ["[STATUS] == 200"]
+        alerts: [{ type: custom }]
+      - name: Bazarr
+        group: apps
+        url: "http://bazarr.media.svc.cluster.local:6767/api/system/ping"
+        interval: 1m
+        conditions: ["[STATUS] == 200"]
+        alerts: [{ type: custom }]
       - name: qBittorrent
         group: apps
         url: "http://qbittorrent.media.svc.cluster.local:8080/"   # pod is NotReady while the VPN is down → this fails too
@@ -237,6 +273,18 @@ data:
       - name: music.williampring.ca
         group: edge
         url: "https://music.williampring.ca/ping"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: jellyfin.williampring.ca
+        group: edge
+        url: "https://jellyfin.williampring.ca/health"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: requests.williampring.ca
+        group: edge
+        url: "https://requests.williampring.ca/api/v1/status"
         interval: 5m
         conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
         alerts: [{ type: custom }]

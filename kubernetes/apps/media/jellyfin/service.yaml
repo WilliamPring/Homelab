@@ -1,0 +1,18 @@
+# NodePort as well as ClusterIP: TV apps (Apple TV, Android TV, a smart TV) on the LAN often have no
+# Tailscale, so they connect to http://192.168.68.62:30096. Phones and browsers use the Ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: jellyfin
+  namespace: media
+  labels:
+    app: jellyfin
+spec:
+  type: NodePort
+  selector:
+    app: jellyfin
+  ports:
+    - name: http
+      port: 8096
+      targetPort: http
+      nodePort: 30096      # LAN: http://<node-LAN-IP>:30096 (README table)

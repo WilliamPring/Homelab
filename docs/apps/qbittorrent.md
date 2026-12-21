@@ -4,7 +4,7 @@ Torrent client whose traffic only leaves through Mullvad. Gluetun (the VPN conta
 
 - WebUI: `https://qbittorrent.williampring.ca` (Tailscale) or `http://192.168.68.62:30080` (LAN, plain HTTP)
 - Manifests: `kubernetes/apps/media/qbittorrent/`, namespace `media`, on the 32GB worker
-- Downloads: NFS TrueNAS `tank/media` mounted at `/data`; torrents go to `/data/torrents/<category>`. Sonarr/Radarr will mount the same dataset at the same path, so their imports are hardlinks. Config: local-path PVC.
+- Downloads: NFS TrueNAS `tank/media` mounted at `/data`; torrents go to `/data/torrents/<category>`. The same mount as Sonarr/Radarr, so imports are hardlinks (`arr-stack.md`). Config: local-path PVC.
 - Runs as `arr` (PUID 2103, PGID 3001), UMASK 002.
 - Secret: OpenBao `homelab/qbittorrent` → `WIREGUARD_PRIVATE_KEY`, `WIREGUARD_ADDRESSES`
 - Exit: `SERVER_COUNTRIES=Canada`, `SERVER_CITIES=Toronto` in `deployment.yaml`
@@ -76,6 +76,6 @@ qBittorrent moved from `192.168.68.50:/data/downloads` to TrueNAS `tank/media`, 
 - WebUI times out but the pod is Ready: `FIREWALL_INPUT_PORTS` must include `8080`.
 - One tracker never resolves: Gluetun's malware blocklist. Add `DNS_UNBLOCK_HOSTNAMES=<host>`.
 - DNS drops for a minute daily: the blocklist refresh. `DNS_UPDATE_PERIOD=0` turns it off.
-- It can't resolve `*.svc.cluster.local`. That's lock 4. Let other apps call it, not the reverse. Never add CoreDNS back.
+- It can't resolve `*.svc.cluster.local`. That's lock 4. Let other apps call it, not the reverse (Sonarr/Radarr call it). Never add CoreDNS back.
 - Imports are copies, not hardlinks: qBittorrent and the *arrs must see the same `/data` mount of `tank/media`.
 - No port forwarding on Mullvad, so you're "not connectable". Downloads still work.

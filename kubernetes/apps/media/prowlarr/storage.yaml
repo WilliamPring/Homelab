@@ -1,0 +1,15 @@
+# Prowlarr storage: config only (config.xml, logs). Rebuildable: the DB is on Postgres, the API key
+# in OpenBao. No NFS: Prowlarr never touches media.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prowlarr-config
+  namespace: media
+  labels:
+    app: prowlarr
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

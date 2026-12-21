@@ -1,0 +1,27 @@
+# https://requests.williampring.ca — Tailscale-only. Named for what people do there, not the app.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: seerr
+  namespace: media
+  labels:
+    app: seerr
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - requests.williampring.ca
+      secretName: seerr-tls
+  rules:
+    - host: requests.williampring.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: seerr
+                port:
+                  number: 5055

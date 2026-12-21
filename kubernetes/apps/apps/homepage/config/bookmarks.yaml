@@ -58,6 +58,11 @@
           href: http://192.168.68.63:30080
           description: 192.168.68.63:30080
 
+    - Jellyfin:
+        - abbr: "JF"
+          href: http://192.168.68.63:30096
+          description: 192.168.68.63:30096
+
     - Calibre-Web:
         - abbr: "CAL"
           href: http://192.168.68.63:30083

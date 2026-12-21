@@ -1,0 +1,27 @@
+# https://jellyfin.williampring.ca — Tailscale-only. Must match JELLYFIN_PublishedServerUrl.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jellyfin
+  namespace: media
+  labels:
+    app: jellyfin
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - jellyfin.williampring.ca
+      secretName: jellyfin-tls
+  rules:
+    - host: jellyfin.williampring.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: jellyfin
+                port:
+                  number: 8096

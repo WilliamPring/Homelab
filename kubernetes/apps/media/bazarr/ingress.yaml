@@ -1,0 +1,27 @@
+# https://bazarr.williampring.ca — Tailscale-only (the OpenTofu wildcard record → master Tailscale IP).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bazarr
+  namespace: media
+  labels:
+    app: bazarr
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - bazarr.williampring.ca
+      secretName: bazarr-tls
+  rules:
+    - host: bazarr.williampring.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bazarr
+                port:
+                  number: 6767

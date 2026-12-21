@@ -53,6 +53,22 @@
         namespace: media
         podSelector: app=navidrome
 
+    - Jellyfin:
+        href: https://jellyfin.williampring.ca
+        description: Movies & TV streaming (LAN TVs on :30096)
+        icon: jellyfin.png
+        siteMonitor: http://jellyfin.media.svc.cluster.local:8096/health
+        namespace: media
+        podSelector: app=jellyfin
+
+    - Requests:
+        href: https://requests.williampring.ca
+        description: Ask for a movie or show (Seerr, Jellyfin login)
+        icon: jellyseerr.png
+        siteMonitor: http://seerr.media.svc.cluster.local:5055/api/v1/status
+        namespace: media
+        podSelector: app=seerr
+
 - Reading:
     - Library:
         href: https://library.williampring.ca
@@ -294,3 +310,39 @@
         href: https://192.168.68.89:8006
         description: Proxmox VE host
         icon: proxmox.png
+
+# The *arr stack (Ops tab): what fills Jellyfin's library. No widgets yet: they need each app's API key in
+# homepage-secret, and Homepage auto-syncs, so those keys would have to be in OpenBao before the merge.
+# docs/apps/arr-stack.md → Homepage widgets.
+- Media automation:
+    - Sonarr:
+        href: https://sonarr.williampring.ca
+        description: TV series
+        icon: sonarr.png
+        siteMonitor: http://sonarr.media.svc.cluster.local:8989/ping
+        namespace: media
+        podSelector: app=sonarr
+
+    - Radarr:
+        href: https://radarr.williampring.ca
+        description: Movies
+        icon: radarr.png
+        siteMonitor: http://radarr.media.svc.cluster.local:7878/ping
+        namespace: media
+        podSelector: app=radarr
+
+    - Prowlarr:
+        href: https://prowlarr.williampring.ca
+        description: Indexers for Sonarr & Radarr
+        icon: prowlarr.png
+        siteMonitor: http://prowlarr.media.svc.cluster.local:9696/ping
+        namespace: media
+        podSelector: app=prowlarr
+
+    - Bazarr:
+        href: https://bazarr.williampring.ca
+        description: Subtitles
+        icon: bazarr.png
+        siteMonitor: http://bazarr.media.svc.cluster.local:6767/api/system/ping
+        namespace: media
+        podSelector: app=bazarr
