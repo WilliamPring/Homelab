@@ -47,7 +47,9 @@ This repo is a personal k3s homelab, deployed by Argo CD from git. Read this bef
   container takes the whole pod out of its Service), `service.yaml` (NodePort if LAN access is wanted — pick a free
   port from the README table), `ingress.yaml` (Traefik + `cert-manager.io/cluster-issuer: letsencrypt`), `storage.yaml`
   (NFS PV/PVC for precious data on 192.168.68.50; local-path PVC for rebuildable state).
-- Heavy apps carry `nodeSelector: immich-node: "true"` (the 32GB worker). Containers run as uid 1000 to match NFS.
+- Heavy apps carry `nodeSelector: immich-node: "true"` (the 32GB worker). Containers run as the uid/gid that owns their NFS files:
+  on TrueNAS `tank/media` that is `arr` 2103 + the media group **3001** (no group 2000); the table is `docs/platform/nas.md`.
+  Apps still on .50 run as 1000.
 - Databases: the external Postgres LXC (192.168.68.7), one role per app. Redis: the external Valkey (192.168.68.103), one ACL user per app.
 
 ## Every change ships with

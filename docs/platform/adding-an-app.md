@@ -9,7 +9,7 @@ Checklist. Copy `kubernetes/templates/app/` (or `kubernetes/apps/apps/wealthfoli
 - Secrets: none, or `externalsecret.yaml` reading OpenBao `homelab/<app>`.
 
 ## Files
-- `deployment.yaml`: pinned image tag, requests + memory limit, a readiness probe on every container (sidecars too), uid 1000 for NFS, `strategy: Recreate` with an RWO volume, `nodeSelector: immich-node: "true"` if heavy.
+- `deployment.yaml`: pinned image tag, requests + memory limit, a readiness probe on every container (sidecars too), the uid/gid that owns its NFS folder (TrueNAS `tank/media`: group 3001, see `platform/nas.md`; .50: 1000), `strategy: Recreate` with an RWO volume, `nodeSelector: immich-node: "true"` if heavy.
 - `service.yaml`, `ingress.yaml` (Traefik + `cert-manager.io/cluster-issuer: letsencrypt`), `storage.yaml` (NFS PV `Retain` + PVC by `volumeName`, or local-path PVC).
 - `kustomization.yaml` lists them all, `externalsecret.yaml` included.
 - Helm chart: use `helmCharts:` with a pinned `version`. If the chart sets the app version, pin `image.tag` in `values.yaml` and add a Renovate custom manager (see `media/immich`).

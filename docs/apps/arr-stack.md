@@ -21,7 +21,7 @@ Seerr ──request──▶ Sonarr / Radarr ──search──▶ Prowlarr ─�
 
 - Manifests: `kubernetes/apps/media/{prowlarr,sonarr,radarr,bazarr}/`, namespace `media`. Manual sync. Renovate PRs carry `db-migration`.
 - Images: LinuxServer, **stable** tags only (`<version>-ls<n>`). A regex rule in `renovate.json` parses them and skips the develop/nightly tags.
-- Runs as `arr` (PUID 2103, PGID 3001), UMASK 002, same as qBittorrent.
+- Runs as `arr` (PUID 2103, PGID 3001), UMASK 002, same as qBittorrent. Who owns what on TrueNAS: `docs/platform/nas.md`.
 - Config (`config.xml`, logs, posters) on local-path. The databases are on the Postgres LXC, so there is no SQLite on NFS and no state to lose with a node.
 - Secrets: OpenBao `homelab/{sonarr,radarr,prowlarr}` → `API_KEY`, `POSTGRES_PASSWORD`; `homelab/bazarr` → `POSTGRES_PASSWORD`.
 
@@ -70,10 +70,37 @@ Use the in-cluster addresses: `http://<app>.media.svc.cluster.local:<port>`. Get
 5. **Seerr** and **Jellyfin**: `seerr.md`, `jellyfin.md`.
 6. Quality profiles: the TRaSH Guides (trash-guides.info) custom formats are the standard. Recyclarr can sync them from git later.
 
-## Day to day
-- Add something: request it in Seerr (`requests.williampring.ca`), or add it directly in Sonarr/Radarr.
-- Stuck in the queue: Activity → Queue in Sonarr/Radarr. "Not a hardlink" or a slow import means the paths are on different mounts (see above).
-- Updates come as Renovate PRs. Each app migrates its database on start, so read the release notes, then merge and Sync.
+## Using it
+- **A movie**: Radarr → Add New → search → root `/data/library/movies`, a quality profile, tick *Start search* → Add.
+- **A show**: Sonarr → Add New → search → root `/data/library/tv`, Monitor `All Episodes` (or `Future Episodes`), tick *Start search* → Add. Monitored shows then download each new episode by themselves.
+- Or request it in Seerr (`requests.williampring.ca`), if you run it: it does the above for you.
+- Then: indexers (Prowlarr) → qBittorrent via Mullvad → hardlink into `library/` → Jellyfin refreshes → Bazarr adds subtitles.
+- **Progress**: Activity → Queue in Sonarr/Radarr; Wanted → Missing for what it is still looking for.
+- **Delete** in Sonarr/Radarr with *Delete files*, never in Jellyfin or on the NAS (they'd re-download it). Disk space comes back once the torrent is removed from qBittorrent too (seeding limits).
+- Updates come as Renovate PRs. Each app migrates its database on start: read the release notes, merge, Sync.
+
+| Symptom | Look at |
+|---|---|
+| Never downloads | Interactive Search (person icon): no results → add indexers in Prowlarr |
+| Stuck at 0% | no seeders; pick another release in Interactive Search |
+| Downloaded, not imported | Activity → Queue, hover the warning icon. Usually ownership (`2103:3001`, `docs/platform/nas.md`) or an unparsable name |
+| Imported, not in Jellyfin | Settings → Connect → Emby/Jellyfin, or Jellyfin → Scan All Libraries |
+| No subtitles | Bazarr → Wanted; add providers |
+
+## Logins
+| App | Login |
+|---|---|
+| Sonarr, Radarr, Prowlarr | created on the first visit (Forms auth is forced on) |
+| Bazarr | none until Settings → General → Security → Form. Turn it on. |
+| Jellyfin | the admin from its wizard |
+| Seerr | your Jellyfin account |
+| qBittorrent | `admin` + the password you set (`qbittorrent.md`) |
+
+Apps talk to each other with API keys (`bao kv get -field=API_KEY homelab/<app>`), not these logins; only the
+qBittorrent download client uses its WebUI login.
+Forgot a Sonarr/Radarr/Prowlarr login: the users live in Postgres. On the LXC:
+`su postgres -c "psql -d sonarr -c 'DELETE FROM \"Users\";'"` (or `-d radarr` / `-d prowlarr`), then
+`rollout restart deploy/<app>`: the next visit asks for a new login. Nothing else is touched.
 
 ## Login and Pocket ID
 The ARRs have no OIDC: each keeps its own Forms login. Auth is `Enabled`, not `DisabledForLocalAddresses`, because Traefik's pod IP counts as a local address and would let everyone in through the Ingress. Putting them behind Pocket ID later means Traefik forward-auth plus a bypass for `/api` (API key) calls. Not done.
@@ -84,5 +111,9 @@ The tiles have no widgets yet. A widget needs the app's API key as a `HOMEPAGE_V
 ## Gotchas
 - Pod crash-loops on start with a Postgres error: the DB, role or pg_hba line is missing, or the password in OpenBao is stale (re-running the script resets it).
 - `Permission denied` on import: the folder isn't owned by 2103:3001 or isn't group-writable. `ls -ln /mnt/tank/media/library` on TrueNAS.
+- A Sync fails with `field is immutable`, a pod mounts a path that isn't in git (`/mnt/...`), or a Service has no
+  endpoints: an object with the SAME name was left by an older hand-made install, and Argo patched it instead of
+  creating ours. Delete that live object (`kubectl -n media delete deploy|svc|pvc <name>`) and Sync again. Old
+  objects carry `app.kubernetes.io/name=<app>`; ours only `app=<app>`.
 - Prowlarr searches go out from your home IP, not Mullvad. Only qBittorrent's peer traffic is VPN-only.
 - A tracker behind a Cloudflare challenge needs FlareSolverr. Not deployed.

@@ -5,7 +5,7 @@ Torrent client whose traffic only leaves through Mullvad. Gluetun (the VPN conta
 - WebUI: `https://qbittorrent.williampring.ca` (Tailscale) or `http://192.168.68.62:30080` (LAN, plain HTTP)
 - Manifests: `kubernetes/apps/media/qbittorrent/`, namespace `media`, on the 32GB worker
 - Downloads: NFS TrueNAS `tank/media` mounted at `/data`; torrents go to `/data/torrents/<category>`. The same mount as Sonarr/Radarr, so imports are hardlinks (`arr-stack.md`). Config: local-path PVC.
-- Runs as `arr` (PUID 2103, PGID 3001), UMASK 002.
+- Runs as `arr` (PUID 2103, PGID 3001), UMASK 002. Who owns what on TrueNAS: `docs/platform/nas.md`.
 - Secret: OpenBao `homelab/qbittorrent` → `WIREGUARD_PRIVATE_KEY`, `WIREGUARD_ADDRESSES`
 - Exit: `SERVER_COUNTRIES=Canada`, `SERVER_CITIES=Toronto` in `deployment.yaml`
 
@@ -21,7 +21,13 @@ If the tunnel is down for about 90s the pod goes NotReady and Gatus alerts.
 ## Setup
 1. Mullvad account → WireGuard configuration → Linux → Generate key → download any `.conf`.
    Copy `PrivateKey` and the **IPv4 part only** of `Address` (IPv6 breaks Gluetun). Uses one of your 5 device slots.
-2. Save both keys in OpenBao **before** syncing (see platform/openbao.md `## Add or change a secret`).
+2. Save both keys in OpenBao **before** syncing: engine `homelab/`, entry `qbittorrent`.
+   ```bash
+   bao kv put homelab/qbittorrent WIREGUARD_PRIVATE_KEY='<PrivateKey>' WIREGUARD_ADDRESSES='10.x.x.x/32'
+   ```
+   The address is the IPv4 part of `Address` with its `/32`, never `/24`, never the IPv6 part. It belongs to that key:
+   a new key means a new address. `put` replaces the whole entry; to change one key later use `bao kv patch`
+   (or "Create new version" with BOTH rows filled), or the other key silently disappears.
 3. On TrueNAS, as root:
    ```bash
    mkdir -p /mnt/tank/media/torrents/{incomplete,tv,movies}
@@ -30,19 +36,22 @@ If the tunnel is down for about 90s the pod goes NotReady and Gatus alerts.
 4. Cloudflare DNS: `qbittorrent` → master's Tailscale IP, grey cloud.
 5. Sync in Argo. `Init:1/2` for a bit is Gluetun connecting; wait for `2/2`.
 6. Temp admin password: `sudo k3s kubectl logs -n media deploy/qbittorrent -c qbittorrent | grep -i password`.
-   Log in as `admin`, then set a real one in Tools → Options → WebUI.
+   Log in as `admin`, then set a real one in Tools → Options → WebUI (until then the password changes on every restart).
+   Forgot it: delete the `WebUI\Password_PBKDF2` line from `/config/qBittorrent/qBittorrent.conf` and restart.
+7. Options → BitTorrent → seeding limits (e.g. ratio 2 or 14 days, then remove). A hardlinked file only frees disk
+   space once BOTH the torrent and the library copy are gone.
 
 The config in `configmap.yaml` is only copied on first start. To reset it, delete `/config/qBittorrent/qBittorrent.conf` and restart.
 
 ## Check it's not leaking
-Run after setup and after any pod change:
+After setup and after any pod change (update, new key, moved node), on the master:
 ```bash
-Q="sudo k3s kubectl exec -n media deploy/qbittorrent -c qbittorrent --"
-$Q curl -s https://am.i.mullvad.net/connected   # must say connected
-$Q cat /etc/resolv.conf                          # must be 127.0.0.1 (10.43.0.10 = DNS leak)
-$Q getent hosts mullvad.net                      # lookups work
+bash scripts/check-vpn.sh               # Mullvad connected · pod IP ≠ home IP · DNS = 127.0.0.1 · DNS resolves
+bash scripts/check-vpn.sh --killswitch  # + drops tun0 and proves the pod has NO internet, then waits for it back
 ```
-Kill-switch test: `sudo k3s kubectl exec -n media deploy/qbittorrent -c gluetun -- ip link set tun0 down`, then the curl above must fail. Gluetun rebuilds the tunnel by itself.
+It exits non-zero on any FAIL and tells you to scale qBittorrent to 0 until it's fixed.
+
+Once, to see what **peers** see (the script can't): ipleak.net → Torrent Address detection → Activate → add its magnet link in qBittorrent. The IP it lists must be a Mullvad IP, never your home IP. Delete the test torrent after.
 
 ## Day to day
 - Change location: edit `SERVER_CITIES` and sync.
@@ -70,6 +79,9 @@ qBittorrent moved from `192.168.68.50:/data/downloads` to TrueNAS `tank/media`, 
 
 ## Gotchas
 - Stuck at `Init:1/2`: bad or revoked key, or an IPv6 address. Check `logs -c gluetun`.
+- Gluetun CrashLoopBackOff with `WIREGUARD_ADDRESSES` unset/empty: the current OpenBao version lost the key (a `put`
+  with only one key). `bao kv get -version=N homelab/qbittorrent` to find the good one, then `bao kv rollback -version=N`
+  or `bao kv patch`, force-sync the ExternalSecret, restart.
 - Stuck after a reboot with `file exists` in the logs: a stale ip rule. The `postStart` hook usually clears it; else delete the pod.
 - `tun` mount error: the node needs `/dev/net/tun` (`sudo modprobe tun`).
 - WebUI says `Unauthorized`: needs `WebUI\HostHeaderValidation=false` in the config on the PVC.

@@ -15,6 +15,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `platform/updates-and-notifications.md`: Renovate, plus Argo/Proxmox → Bark.
 - `platform/ci.md`: GitHub Actions checks and `make check`.
 - `platform/redis.md`: shared Valkey on .103, one ACL user per app.
+- `platform/nas.md`: TrueNAS users and groups (`arr` 2103, media group 3001) and the `tank/media` layout.
 
 ## Apps
 - Media: `apps/immich.md`, `apps/kavita.md`, `apps/calibre.md`, `apps/suwayomi.md`, `apps/navidrome.md`, `apps/kindle.md`, `apps/qbittorrent.md`, `apps/arr-stack.md` (Prowlarr, Sonarr, Radarr, Bazarr), `apps/jellyfin.md`, `apps/seerr.md`
@@ -24,6 +25,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 ## Runbooks
 - `runbooks/rebuild-from-zero.md`: the whole stack from a blank cluster, in order.
 - `runbooks/cheatsheet.md`: everyday commands.
+- `runbooks/media-stack-todo.md`: checklist to finish the *arr stack (wiring, cleanup, VPN check).
 - `runbooks/cluster-cleanup.md`: removing an app and what it left behind.
 - `runbooks/cloudflare-access-argocd.md`: Cloudflare Access (email code) in front of the public Argo CD.
 - `runbooks/proxmox-install.md`, `runbooks/couchdb-lxc-setup.md`, `runbooks/tailscale-mullvad-exit-node.md`

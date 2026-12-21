@@ -62,7 +62,7 @@ kubernetes/       Apps as code — Argo CD watches this
   README.md         the tree + which apps live in which namespace
 
 docs/             Start at docs/index.md — apps/, platform/, runbooks/, learn/, architecture/
-scripts/          ci/ (validate, conventions, render-diff), openbao-import.sh, LXC setup scripts
+scripts/          ci/ (validate, conventions, render-diff), openbao-import.sh, check-vpn.sh, LXC setup scripts
 ```
 
 ## How it works

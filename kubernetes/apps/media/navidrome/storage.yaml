@@ -9,8 +9,9 @@
 #                            deployment.yaml keeps copies in /data/backup (same disk, so not a real
 #                            backup until local-path state gets one; see docs/apps/navidrome.md).
 #
-# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner media:homelab = 2001:2000):
-#    mkdir -p /mnt/tank/media/library/music && chown 2001:2000 /mnt/tank/media/library/music && chmod 775 /mnt/tank/media/library/music
+# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner arr = 2103:3001, the media group):
+#    mkdir -p /mnt/tank/media/library/music && chown 2103:3001 /mnt/tank/media/library/music && chmod 775 /mnt/tank/media/library/music
+#    Navidrome (2102, group 3001) only reads, through the group. Lidarr will write here as arr.
 #    Layout: one folder per artist, one per album inside it. Navidrome reads the tags, not the names.
 ---
 apiVersion: v1
@@ -28,7 +29,7 @@ spec:
   mountOptions: [ro]
   nfs:
     server: "192.168.68.106"                 # TrueNAS
-    path: /mnt/tank/media/music      # dataset tank/media
+    path: /mnt/tank/media/library/music      # dataset tank/media
     readOnly: true
 ---
 apiVersion: v1
