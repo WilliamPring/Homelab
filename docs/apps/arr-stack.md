@@ -59,7 +59,45 @@ A finished download and its library copy are the **same file** (a hardlink): no 
    bao kv put homelab/bazarr   POSTGRES_PASSWORD=<…>
    bao kv put homelab/seerr    DB_PASS=<…>
    ```
-5. **Sync** prowlarr, sonarr, radarr, then bazarr. Open each one: the first visit asks you to create the login (Forms auth is forced on).
+5. **Sync** prowlarr, sonarr, radarr, then bazarr.
+6. **Create the Sonarr/Radarr/Prowlarr logins**: First login below. There is no signup on the first visit: until a user exists, the login page accepts **nothing**.
+
+## First login (Sonarr, Radarr, Prowlarr)
+The deployments force the login on (`<APP>__AUTH__METHOD=Forms`, `<APP>__AUTH__REQUIRED=Enabled`). The apps only
+show their own "Authentication Required → create a user" screen while auth is OFF, so on a fresh install you get a
+login page and no user. Users live in Postgres (`Users` table), so this is needed once per app, not per pod.
+
+**Way 1: switch auth off for a minute, then let Argo put it back.** One app at a time (Radarr shown):
+```bash
+sudo k3s kubectl -n media set env deploy/radarr RADARR__AUTH__METHOD=None
+sudo k3s kubectl -n media rollout status deploy/radarr
+```
+1. Open `https://radarr.williampring.ca`: *Authentication Required* appears → **Forms (Login Page)**, **Enabled**,
+   your username + password → Save.
+2. Argo → **radarr** shows OutOfSync (the env differs from git) → **Sync**. Auth is forced on again, the user stays.
+3. Log in. Check on the Postgres LXC: `su postgres -c "psql -d radarr -c 'SELECT \"Username\" FROM \"Users\";'"`.
+
+While auth is off the app is open to your tailnet only, never the internet; just don't leave it off. Never put
+`None` in git. Same trick to reset a forgotten password: auth off → Settings → General → Security → new
+password → Sync.
+
+**Way 2: set the user through the API, no open window.** The API key is already in the pod's env:
+```bash
+read -rsp 'Password: ' PW; echo
+printf '%s\n' "$PW" | sudo k3s kubectl -n media exec -i deploy/radarr -- sh -c 'read -r PW; B=http://localhost:7878/api/v3/config/host
+curl -fsS -H "X-Api-Key: $RADARR__AUTH__APIKEY" $B | jq --arg u william --arg p "$PW" ".username=\$u|.password=\$p|.passwordConfirmation=\$p" |
+curl -fsS -X PUT -H "X-Api-Key: $RADARR__AUTH__APIKEY" -H "Content-Type: application/json" --data @- $B/1 >/dev/null && echo OK'
+unset PW
+```
+`OK` = done. If the pod has no `jq`, run `jq` on the master between two `kubectl exec` calls.
+
+| App | `deploy/` | env var to flip | port | API | key env var |
+|---|---|---|---|---|---|
+| Radarr | `radarr` | `RADARR__AUTH__METHOD` | `7878` | `api/v3` | `$RADARR__AUTH__APIKEY` |
+| Sonarr | `sonarr` | `SONARR__AUTH__METHOD` | `8989` | `api/v3` | `$SONARR__AUTH__APIKEY` |
+| Prowlarr | `prowlarr` | `PROWLARR__AUTH__METHOD` | `9696` | **`api/v1`** | `$PROWLARR__AUTH__APIKEY` |
+
+⚠️ Never "reset" by deleting rows from `Users`: that is exactly the state where nobody can log in.
 
 ## Wiring (once, in the UIs)
 Use the in-cluster addresses: `http://<app>.media.svc.cluster.local:<port>`. Get an API key with `bao kv get -field=API_KEY homelab/<app>`.
