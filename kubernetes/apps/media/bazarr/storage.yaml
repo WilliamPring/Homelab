@@ -1,0 +1,48 @@
+# Bazarr storage.
+#   library → NFS  TrueNAS tank/media/library at /data/library (read-write: subtitles go next to videos).
+#   config  → local-path  config.yaml, logs. Rebuildable: the DB is on Postgres.
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: bazarr-library-nfs
+  labels:
+    app: bazarr
+spec:
+  capacity:
+    storage: 10Ti            # nominal: NFS doesn't enforce it
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain      # deleting the claim never touches the library
+  storageClassName: ""
+  nfs:
+    server: "192.168.68.106"                 # TrueNAS
+    path: /mnt/tank/media/library            # dataset tank/media
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bazarr-library
+  namespace: media
+  labels:
+    app: bazarr
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  volumeName: bazarr-library-nfs
+  resources:
+    requests:
+      storage: 10Ti
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bazarr-config
+  namespace: media
+  labels:
+    app: bazarr
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

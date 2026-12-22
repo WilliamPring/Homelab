@@ -18,7 +18,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `platform/opentofu.md`: Cloudflare as code (Access apps, wildcard DNS), state in R2, applied by hand.
 
 ## Apps
-- Media: `apps/immich.md`, `apps/kavita.md`, `apps/calibre.md`, `apps/suwayomi.md`, `apps/navidrome.md`, `apps/kindle.md`, `apps/qbittorrent.md`
+- Media: `apps/immich.md`, `apps/kavita.md`, `apps/calibre.md`, `apps/suwayomi.md`, `apps/navidrome.md`, `apps/kindle.md`, `apps/qbittorrent.md`, `apps/arr-stack.md` (Prowlarr, Sonarr, Radarr, Bazarr), `apps/jellyfin.md`, `apps/seerr.md`
 - Tools: `apps/searxng.md`, `apps/degoog.md`, `apps/karakeep.md`, `apps/actual.md`, `apps/wealthfolio.md`, `apps/homepage.md`
 - Monitoring: `apps/gatus.md`, `apps/bark.md`, `apps/grafana.md` (Prometheus, Loki, Alloy, Alertmanager)
 

@@ -1,0 +1,17 @@
+# ClusterIP only. The browser comes through the Ingress (Tailscale + TLS). Sonarr and Radarr
+# call http://prowlarr.media.svc.cluster.local:9696 inside the cluster (Prowlarr pushes it to them).
+apiVersion: v1
+kind: Service
+metadata:
+  name: prowlarr
+  namespace: media
+  labels:
+    app: prowlarr
+spec:
+  type: ClusterIP
+  selector:
+    app: prowlarr
+  ports:
+    - name: http
+      port: 9696
+      targetPort: http

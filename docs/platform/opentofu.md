@@ -24,6 +24,12 @@ Why Access is there at all: `docs/runbooks/cloudflare-access-argocd.md`.
 - **Secrets** are in OpenBao at `operator/opentofu`, a separate KV mount on purpose: ESO's policy reads all of `homelab/*`, and the cluster has no business holding a token that can edit Cloudflare. `source scripts/tofu-env.sh` puts them in your shell for one session.
 - **Personal, non-secret values** (account id, zone id, your email, the Tailscale IP, the tunnel's name and route targets) are in `opentofu/cloudflare/terraform.tfvars`, which is gitignored because this repo is public.
 - **CI** (`opentofu` job) runs `tofu fmt -check` and `tofu validate` with no credentials. It never plans or applies: **you apply by hand after merging**, like the manual-sync apps.
+  - *Why no plan in CI:* a plan needs the Cloudflare token and the R2 state keys in GitHub Actions, and its output
+    can carry real values (your email, IPs) into a public repo's logs. Validate already checks every attribute
+    against the pinned provider; the plan you read locally before merging covers the rest.
+  - *No TFLint (yet):* for about 10 files, `validate` + `fmt` catch what matters. Revisit if `opentofu/` grows.
+  - *Make it required* once its first run is green: Settings → Branches → add `opentofu (fmt · validate)`. Until
+    then a broken `.tf` can merge and you'd only find out at the next plan.
 - **Versions:** the Cloudflare provider is pinned exactly (and its hashes in `.terraform.lock.hcl`). OpenTofu itself is `~> 1.13.0` in `versions.tf` (any 1.13.x, so your package manager's `tofu` works) and pinned exactly in CI (`OPENTOFU_VERSION`). **Renovate** bumps the provider and CI's OpenTofu. Never automerged.
 
 ## First-time setup (step by step)

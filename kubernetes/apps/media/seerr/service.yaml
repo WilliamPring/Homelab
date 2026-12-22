@@ -1,0 +1,16 @@
+# ClusterIP only. Everyone comes through the Ingress (Tailscale + TLS).
+apiVersion: v1
+kind: Service
+metadata:
+  name: seerr
+  namespace: media
+  labels:
+    app: seerr
+spec:
+  type: ClusterIP
+  selector:
+    app: seerr
+  ports:
+    - name: http
+      port: 5055
+      targetPort: http

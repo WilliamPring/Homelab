@@ -100,13 +100,19 @@
       ]
     },
     {
-      "description": "DB-migration-sensitive apps: flag clearly (Immich chart+image+postgres, Kavita, Calibre, Wealthfolio, Navidrome). Immich, Calibre and Wealthfolio never automerge; Kavita does (non-major), so for it the label is an after-the-fact heads-up. Each migrates its database on start — a bad bump touches the data, so it never rides in a group.",
+      "description": "DB-migration-sensitive apps: flag clearly (Immich chart+image+postgres, Kavita, Calibre, Wealthfolio, Navidrome, the *arrs, Bazarr, Seerr, Jellyfin). Immich, Calibre and Wealthfolio never automerge; Kavita does (non-major), so for it the label is an after-the-fact heads-up. Each migrates its database on start — a bad bump touches the data, so it never rides in a group.",
       "matchPackageNames": [
         "/immich/",
         "/kavita/",
         "/calibre-web-automated/",
         "/wealthfolio/",
-        "/navidrome/"
+        "/navidrome/",
+        "/linuxserver\\/sonarr/",
+        "/linuxserver\\/radarr/",
+        "/linuxserver\\/prowlarr/",
+        "/linuxserver\\/bazarr/",
+        "/seerr/",
+        "/jellyfin/"
       ],
       "addLabels": [
         "\u26a0\ufe0f db-migration"
@@ -178,6 +184,19 @@
         "lscr.io/linuxserver/qbittorrent"
       ],
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)_v[\\d.]+-ls(?<build>\\d+)$"
+    },
+    {
+      "description": "The *arr stack (docs/apps/arr-stack.md) is pinned to LinuxServer's STABLE tags: <app version>-ls<build> (4.0.20.3014-ls10; v1.6.3-ls377 for Bazarr). Default docker versioning reads -ls10 as an incompatible suffix and would never offer -ls11, so parse it. The regex only matches tags that START with the version, which keeps the develop-*, nightly-* and development-* branches out: a pre-release is never proposed as an update.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "lscr.io/linuxserver/sonarr",
+        "lscr.io/linuxserver/radarr",
+        "lscr.io/linuxserver/prowlarr",
+        "lscr.io/linuxserver/bazarr"
+      ],
+      "versioning": "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(\\.(?<build>\\d+))?-ls(?<revision>\\d+)$"
     },
     {
       "description": "Meilisearch is a COMPONENT OF Karakeep, not an app in its own right: its on-disk index format is tied to the engine version, and karakeep/deployment.yaml deliberately pins whatever Karakeep's own docker-compose pins. Automatic PRs here would walk it ahead of Karakeep and silently break the index, so they are off. Bump it by hand when a Karakeep release changes its compose: https://github.com/karakeep-app/karakeep/blob/main/docker/docker-compose.yml",

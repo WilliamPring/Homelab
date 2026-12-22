@@ -1,0 +1,17 @@
+# ClusterIP only. The browser comes through the Ingress (Tailscale + TLS). Prowlarr, Seerr and Bazarr
+# call http://sonarr.media.svc.cluster.local:8989 inside the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sonarr
+  namespace: media
+  labels:
+    app: sonarr
+spec:
+  type: ClusterIP
+  selector:
+    app: sonarr
+  ports:
+    - name: http
+      port: 8989
+      targetPort: http

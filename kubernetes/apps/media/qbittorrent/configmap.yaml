@@ -23,9 +23,12 @@ data:
     [BitTorrent]
     Session\Interface=tun0
     Session\InterfaceName=tun0
-    Session\DefaultSavePath=/downloads/complete
-    Session\TempPath=/downloads/incomplete
+    # TRaSH layout on TrueNAS tank/media, mounted at /data. Sonarr/Radarr set a category (tv, movies);
+    # with Automatic Torrent Management the category picks the folder: /data/torrents/tv, …/movies.
+    Session\DefaultSavePath=/data/torrents
+    Session\TempPath=/data/torrents/incomplete
     Session\TempPathEnabled=true
+    Session\DisableAutoTMMByDefault=false
 
     [Preferences]
     # This seed REPLACES LinuxServer's own /defaults/qBittorrent.conf, so anything their file sets

@@ -52,7 +52,7 @@ env:
   # renovate: datasource=pypi depName=yamllint
   YAMLLINT_VERSION: 1.38.0
   # renovate: datasource=npm depName=renovate
-  RENOVATE_VERSION: 45.35.2
+  RENOVATE_VERSION: 45.42.0
   # OpenTofu for opentofu/ (Cloudflare). Must fall inside required_version (~> 1.13.0) in
   # opentofu/cloudflare/versions.tf. Renovate bumps this; you paste the hash:
   #   curl -sSL https://github.com/opentofu/opentofu/releases/download/v<ver>/tofu_<ver>_SHA256SUMS | grep linux_amd64.tar.gz

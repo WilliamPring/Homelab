@@ -1,0 +1,87 @@
+# Jellyfin — the media player/server for what Sonarr and Radarr bring in (docs/apps/jellyfin.md).
+#
+#   /data/library → NFS READ-ONLY  TrueNAS tank/media/library. Same path the *arrs use, so a library
+#                   folder in Jellyfin (/data/library/movies, /data/library/tv) matches theirs exactly.
+#                   Jellyfin keeps its metadata and artwork in /config, never in your folders.
+#   /config       → local-path  SQLite DB (users, watch state), metadata, artwork. NOT NFS: SQLite
+#                   locking breaks on network filesystems. Jellyfin has no Postgres option.
+#   /cache        → emptyDir    transcodes + image cache. Throwaway: regenerated on demand.
+#
+# Transcoding is CPU-only: no GPU is passed through to the worker. Most iPhone/TV apps direct-play, so
+# that is fine to start. Hardware transcoding (Intel QSV/VAAPI) is a later step: docs/apps/jellyfin.md.
+#
+# Login: Jellyfin's own users. Seerr signs people in WITH these accounts. Pocket ID: only through the
+# third-party SSO plugin (9p4/jellyfin-plugin-sso), and the TV/phone apps still use passwords or Quick Connect.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jellyfin
+  namespace: media
+  labels:
+    app: jellyfin
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # one SQLite DB on an RWO volume — never two writers
+  selector:
+    matchLabels:
+      app: jellyfin
+  template:
+    metadata:
+      labels:
+        app: jellyfin
+    spec:
+      nodeSelector:
+        immich-node: "true"     # the 32GB worker: library scans and CPU transcodes are the heavy part
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 2103         # TrueNAS `arr` — reads tank/media/library
+        runAsGroup: 3001        # arr's main group (Navidrome reads the music through it too)
+        fsGroup: 3001           # makes the local-path /config writable
+        runAsNonRoot: true
+      containers:
+        - name: jellyfin
+          image: docker.io/jellyfin/jellyfin:12.4   # pinned — Renovate PRs bumps (db-migration label)
+          env:
+            - name: TZ
+              value: "America/Vancouver"
+            # The address Jellyfin hands to clients (and to Seerr's "open in Jellyfin" links).
+            - name: JELLYFIN_PublishedServerUrl
+              value: "https://jellyfin.williampring.ca"
+          ports:
+            - name: http
+              containerPort: 8096
+          # /health returns 200 "Healthy" without auth.
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 120
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 4Gi }    # first library scan + an ffmpeg transcode peak here
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: cache
+              mountPath: /cache
+            - name: library
+              mountPath: /data/library
+              readOnly: true
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: jellyfin-config
+        - name: cache
+          emptyDir: { sizeLimit: 10Gi }
+        - name: library
+          persistentVolumeClaim:
+            claimName: jellyfin-library
+            readOnly: true

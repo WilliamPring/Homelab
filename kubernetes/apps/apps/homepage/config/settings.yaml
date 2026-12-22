@@ -67,6 +67,11 @@ layout:
     icon: mdi-server-network
     style: row
     columns: 4
+  Media automation:
+    tab: Ops
+    icon: mdi-robot-outline
+    style: row
+    columns: 4
 
   # Bookmark groups.
   Homelab:

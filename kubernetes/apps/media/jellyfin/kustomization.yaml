@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# No externalsecret.yaml: Jellyfin has no secret in config. The first visitor runs the setup wizard and
+# creates the admin account, so open it yourself right after the Sync (docs/apps/jellyfin.md).
+resources:
+  - storage.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml

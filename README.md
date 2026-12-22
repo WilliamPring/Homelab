@@ -32,6 +32,8 @@ Argo CD  →  deploys the apps from this git repo    (declarative; shows the dif
 | | **Suwayomi** | manga sources and downloads | `suwayomi` |
 | | **Navidrome** | music streaming (Subsonic apps on iOS) | `music` |
 | | **qBittorrent** + Gluetun | torrents, through Mullvad | `qbittorrent` |
+| | **Jellyfin** · **Seerr** | movies & TV streaming · requests | `jellyfin` · `requests` |
+| | **Sonarr** · **Radarr** · **Prowlarr** · **Bazarr** | TV · movies · indexers · subtitles (hardlinked imports) | `sonarr` · `radarr` · `prowlarr` · `bazarr` |
 | `apps` | **SearXNG** · **degoog** | private metasearch · search aggregator | `private` · `search` |
 | | **Karakeep** | bookmarks with archived copies | `karakeep` |
 | | **Actual** | envelope budgeting | `actual` |
@@ -86,13 +88,14 @@ New to it? Onboard a throwaway app with the guided lab: [`docs/learn/onboarding-
 | What | IP | Notes |
 |---|---|---|
 | k3s master — `k3s-master-01` | `192.168.68.63` | Argo/Traefik entry; any NodePort also answers here |
-| k3s worker (32GB) — `k3s-worker-01` | `192.168.68.62` | Immich, Suwayomi, qBittorrent are pinned here |
-| file server (NFS `/data`) | `192.168.68.50` | photos, manga, books, ROMs, downloads |
-| Postgres LXC | `192.168.68.7` | no app today (old Ghostfolio, RomM, Vaultwarden databases kept as backups) |
+| k3s worker (32GB) — `k3s-worker-01` | `192.168.68.62` | Immich, Suwayomi, qBittorrent, Jellyfin are pinned here |
+| file server (NFS `/data`) | `192.168.68.50` | being retired: Actual, Karakeep, Homepage's disk tile |
+| TrueNAS (NFS) | `192.168.68.106` | `tank/photos` (Immich) · `tank/media` (library, music, torrents) |
+| Postgres LXC | `192.168.68.7` | Sonarr, Radarr, Prowlarr, Bazarr, Seerr (old Ghostfolio, RomM, Vaultwarden databases kept as backups) |
 | Valkey / Redis | `192.168.68.103` | Immich, degoog |
 
 LAN NodePorts (plain http, same WiFi — e.g. for the Kindle): Kavita `:30500` · Calibre-Web `:30083` ·
-Suwayomi `:30456` · Immich `:30041` · Immich share proxy `:30042` · SearXNG `:30880` · Gatus `:30881` · degoog `:30882` · Bark `:30889` (fronted by NPMplus) · qBittorrent `:30080` · Karakeep `:30300` · Actual `:30506` · Argo CD `:30443`. Hostnames (`*.williampring.ca`) resolve to the
+Suwayomi `:30456` · Immich `:30041` · Immich share proxy `:30042` · SearXNG `:30880` · Gatus `:30881` · degoog `:30882` · Bark `:30889` (fronted by NPMplus) · qBittorrent `:30080` · Jellyfin `:30096` · Karakeep `:30300` · Actual `:30506` · Argo CD `:30443`. Hostnames (`*.williampring.ca`) resolve to the
 master's **Tailscale** IP and need Tailscale on the device.
 
 ## Working in this repo
