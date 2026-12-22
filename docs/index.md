@@ -27,6 +27,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `runbooks/cheatsheet.md`: everyday commands.
 - `runbooks/cluster-cleanup.md`: removing an app and what it left behind.
 - `runbooks/cloudflare-access-argocd.md`: Cloudflare Access (email code) in front of the public Argo CD.
+- `platform/opentofu-proxmox.md`: the Proxmox VMs and LXCs as code (adopted one at a time).
 - `runbooks/proxmox-install.md`, `runbooks/couchdb-lxc-setup.md`, `runbooks/tailscale-mullvad-exit-node.md`
 
 ## Architecture
