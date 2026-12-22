@@ -21,19 +21,24 @@ render:          ## render one kustomize app dir: make render APP=kubernetes/app
 	@test -n "$(APP)" || { echo "usage: make render APP=<dir with kustomization.yaml>"; exit 2; }
 	kubectl kustomize $(APP)
 
-TOFU_DIR := opentofu/cloudflare
+# One root module per system under opentofu/, each with its own state and credentials.
+# Pick one with MOD (default cloudflare): make tofu-plan MOD=openbao
+MOD ?= cloudflare
+TOFU_DIR := opentofu/$(MOD)
+TOFU_MODULES := $(patsubst %/,%,$(dir $(wildcard opentofu/*/versions.tf)))
 
-tofu-check:      ## opentofu/: fmt + validate, no credentials (what CI runs)
+tofu-check:      ## opentofu/: fmt + validate every module, no credentials (what CI runs)
 	tofu fmt -check -recursive opentofu
-	cd $(TOFU_DIR) && tofu init -backend=false -input=false >/dev/null && tofu validate
+	@for d in $(TOFU_MODULES); do echo "== $$d"; (cd $$d && tofu init -backend=false -input=false >/dev/null && tofu validate) || exit 1; done
 
-tofu-plan:       ## plan Cloudflare changes. First: source scripts/tofu-env.sh (docs/platform/opentofu.md)
-	@test -n "$$CLOUDFLARE_API_TOKEN" || { echo "run: source scripts/tofu-env.sh"; exit 2; }
-	cd $(TOFU_DIR) && tofu init -input=false && tofu plan -out=cloudflare.tfplan
+tofu-plan:       ## plan one module: make tofu-plan [MOD=cloudflare]. First: source scripts/tofu-env.sh <MOD>
+	@test -d "$(TOFU_DIR)" || { echo "no module $(TOFU_DIR)"; exit 2; }
+	@test "$$TOFU_ENV_MODULE" = "$(MOD)" || { echo "run: source scripts/tofu-env.sh $(MOD)   (loaded: $${TOFU_ENV_MODULE:-nothing})"; exit 2; }
+	cd $(TOFU_DIR) && tofu init -input=false && tofu plan -out=$(MOD).tfplan
 
-tofu-apply:      ## apply the plan tofu-plan saved (only what you reviewed)
-	@test -n "$$CLOUDFLARE_API_TOKEN" || { echo "run: source scripts/tofu-env.sh"; exit 2; }
-	cd $(TOFU_DIR) && tofu apply cloudflare.tfplan && rm -f cloudflare.tfplan
+tofu-apply:      ## apply the plan tofu-plan saved (only what you reviewed): make tofu-apply [MOD=cloudflare]
+	@test "$$TOFU_ENV_MODULE" = "$(MOD)" || { echo "run: source scripts/tofu-env.sh $(MOD)   (loaded: $${TOFU_ENV_MODULE:-nothing})"; exit 2; }
+	cd $(TOFU_DIR) && tofu apply $(MOD).tfplan && rm -f $(MOD).tfplan
 
 hooks:           ## install the pre-commit hooks (once per clone)
 	pre-commit install --hook-type pre-commit --hook-type pre-push
