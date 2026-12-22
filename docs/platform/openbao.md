@@ -78,6 +78,9 @@ Rebuild order after a cluster wipe:
 4. Sync the apps.
 
 ## First-time setup (already done)
+The mounts, policies, auth methods and the `eso` role below are now code in `opentofu/openbao/`
+([`opentofu-openbao.md`](opentofu-openbao.md)). Change them there, not with `bao`. The block stays as the record of
+what was done by hand (the `william` user and its password still are).
 ```bash
 bao secrets enable -path=homelab -version=2 kv
 bao policy write eso-read - <<'EOF'
