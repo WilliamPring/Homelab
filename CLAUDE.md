@@ -30,6 +30,9 @@ This repo is a personal k3s homelab, deployed by Argo CD from git. Read this bef
   **Still inline, by the owner's choice while testing:** Suwayomi's login and the Bark device-key placeholders.
   Do not "fix" those unasked — see the known debt in `docs/platform/openbao.md`.
 - **One owner per thing.** Ansible = nodes (Tailscale, k3s, the few out-of-git secrets/labels). Argo = every app.
+  OpenTofu (`opentofu/cloudflare/`) = Cloudflare: Access apps/policies + the wildcard DNS record so far. Applied by the
+  owner by hand (`make tofu-plan` / `make tofu-apply`), never from CI; don't edit those in the dashboard.
+  Docs: `docs/platform/opentofu.md`.
 - **Hostnames** are `*.williampring.ca` → the master's Tailscale IP (DNS-only). Internet-facing exceptions:
   `public-immich.` (Immich share proxy), and `deploy.` (Argo CD) + `bark.` via a Cloudflare tunnel → NPMplus (no Ingress here).
   `deploy.` is behind Cloudflare Access (email code; `/healthz` bypassed for Gatus): `docs/runbooks/cloudflare-access-argocd.md`.

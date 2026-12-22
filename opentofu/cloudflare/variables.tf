@@ -36,18 +36,13 @@ variable "state_passphrase" {
 
 # ── The tunnel (tunnel.tf). Zero Trust → Networks → Tunnels → your tunnel. ─────────────────────
 
-variable "tunnel_id" {
-  description = "The tunnel's id (the UUID shown on the tunnel's page)."
-  type        = string
-}
-
 variable "tunnel_name" {
   description = "The tunnel's name, exactly as in the dashboard."
   type        = string
 }
 
 variable "tunnel_routes" {
-  description = "The tunnel's Public hostnames, top to bottom as the dashboard lists them: subdomain (no domain) + service URL."
+  description = "Where each public app (apps.tf) points: subdomain (no domain) + service URL, in route order."
   type = list(object({
     hostname      = string
     service       = string
@@ -58,9 +53,4 @@ variable "tunnel_routes" {
     condition     = length(var.tunnel_routes) > 0 && alltrue([for r in var.tunnel_routes : !strcontains(r.hostname, ".")])
     error_message = "tunnel_routes: at least one route, and hostname is the subdomain only (\"deploy\", not \"deploy.williampring.ca\")."
   }
-}
-
-variable "tunnel_dns_record_ids" {
-  description = "Subdomain → id of its existing CNAME (the API listing in the runbook prints these)."
-  type        = map(string)
 }
