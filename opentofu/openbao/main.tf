@@ -1,8 +1,3 @@
-# Token + CA come from `source scripts/tofu-env.sh openbao` (VAULT_TOKEN = your login, VAULT_CACERT).
-provider "vault" {
-  address = "https://192.168.68.91:8200"
-}
-
 # prevent_destroy: removing a mount or auth method deletes everything in it.
 resource "vault_mount" "homelab" {
   path    = "homelab"
