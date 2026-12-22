@@ -1,2 +1,1 @@
-# cp terraform.tfvars.example terraform.tfvars   (gitignored; this repo is public)
-account_id = "<cloudflare account id, same as opentofu/cloudflare/terraform.tfvars>"
+account_id = "<same as opentofu/cloudflare/terraform.tfvars>"

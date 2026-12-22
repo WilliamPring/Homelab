@@ -1,2 +1,0 @@
-# Nothing extra from operator/opentofu: the provider uses your own OpenBao login (VAULT_TOKEN),
-# which scripts/tofu-env.sh exports for this module only.

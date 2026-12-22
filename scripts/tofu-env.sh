@@ -61,8 +61,7 @@ $(grep -Ev '^[[:space:]]*(#|$)' "$root/opentofu/$mod/tofu-env.fields")"
     value=$(bao kv get -field="$field" operator/opentofu) || { echo "tofu-env: operator/opentofu has no $field (docs/platform/opentofu.md, step 5)" >&2; return 1; }
     export "$field=$value"
   done <<< "$fields"
-  # The openbao module's provider (hashicorp/vault) reads VAULT_*, not BAO_*: hand it your own
-  # login and the pinned CA. Only for that module, so no other plan holds an OpenBao token.
+  # hashicorp/vault reads VAULT_*, not BAO_*; only the openbao module gets them.
   unset VAULT_ADDR VAULT_CACERT VAULT_TOKEN
   if [ "$mod" = openbao ]; then
     export VAULT_ADDR="$BAO_ADDR" VAULT_CACERT="$BAO_CACERT" VAULT_TOKEN="$BAO_TOKEN"
