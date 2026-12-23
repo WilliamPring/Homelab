@@ -42,7 +42,7 @@ A finished download and its library copy are the **same file** (a hardlink): no 
    chown -R 2103:3001 /mnt/tank/media/torrents /mnt/tank/media/library/tv /mnt/tank/media/library/movies
    chmod -R 775 /mnt/tank/media/torrents /mnt/tank/media/library/tv /mnt/tank/media/library/movies
    ```
-2. **qBittorrent onto TrueNAS** first: `qbittorrent.md` → Move to TrueNAS.
+2. **qBittorrent onto TrueNAS** first: `../../kubernetes/apps/media/qbittorrent/README.md` → Move to TrueNAS.
 3. **Postgres LXC** (.7), as root. Each run prints that role's password:
    ```bash
    sh postgres-app-setup.sh sonarr sonarr_log
@@ -67,7 +67,7 @@ Use the in-cluster addresses: `http://<app>.media.svc.cluster.local:<port>`. Get
 2. **Sonarr / Radarr → Settings → Download Clients → qBittorrent**: host `qbittorrent.media.svc.cluster.local`, port `8080`, your WebUI login, category `tv` / `movies`. No Remote Path Mapping: the paths match.
 3. **Prowlarr → Settings → Apps**: add Sonarr and Radarr (Prowlarr server `http://prowlarr.media.svc.cluster.local:9696`, plus each app's URL and key). Then add indexers in Prowlarr only: it pushes them to both.
 4. **Bazarr → Settings → Sonarr / Radarr**: the same addresses and keys. Paths match, so no path mapping. Set your languages, add providers, and turn on login (Settings → General → Security).
-5. **Seerr** and **Jellyfin**: `seerr.md`, `jellyfin.md`.
+5. **Seerr** and **Jellyfin**: `../../kubernetes/apps/media/seerr/README.md`, `../../kubernetes/apps/media/jellyfin/README.md`.
 6. Quality profiles: the TRaSH Guides (trash-guides.info) custom formats are the standard. Recyclarr can sync them from git later.
 
 ## Day to day

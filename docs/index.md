@@ -18,10 +18,12 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `platform/opentofu.md`: Cloudflare as code (Access apps, wildcard DNS), state in R2, applied by hand.
 - `opentofu/openbao/README.md`: OpenBao's mounts, policies, auth methods and ESO role as code.
 
-## Apps
-- Media: `apps/immich.md`, `apps/kavita.md`, `apps/calibre.md`, `apps/suwayomi.md`, `apps/navidrome.md`, `apps/kindle.md`, `apps/qbittorrent.md`, `apps/arr-stack.md` (Prowlarr, Sonarr, Radarr, Bazarr), `apps/jellyfin.md`, `apps/seerr.md`
-- Tools: `apps/searxng.md`, `apps/degoog.md`, `apps/karakeep.md`, `apps/actual.md`, `apps/wealthfolio.md`, `apps/homepage.md`
-- Monitoring: `apps/gatus.md`, `apps/bark.md`, `apps/grafana.md` (Prometheus, Loki, Alloy, Alertmanager)
+## Apps (each app directory has a README.md)
+- Media: `kubernetes/apps/media/immich/`, `kubernetes/apps/media/kavita/`, `kubernetes/apps/media/calibre/`, `kubernetes/apps/media/suwayomi/`, `kubernetes/apps/media/navidrome/`, `kubernetes/apps/media/qbittorrent/`, `kubernetes/apps/media/jellyfin/`, `kubernetes/apps/media/seerr/`
+- *arr stack: `apps/arr-stack.md` (Prowlarr, Sonarr, Radarr, Bazarr workflow)
+- Tools: `kubernetes/apps/apps/searxng/`, `kubernetes/apps/apps/degoog/`, `kubernetes/apps/apps/karakeep/`, `kubernetes/apps/apps/actual/`, `kubernetes/apps/apps/wealthfolio/`, `kubernetes/apps/apps/homepage/`
+- Monitoring: `kubernetes/apps/monitoring/gatus/`, `kubernetes/apps/monitoring/bark/`, `kubernetes/apps/monitoring/kube-prometheus-stack/` (Prometheus, Loki, Alloy, Alertmanager)
+- Kindle/KOReader setup: `runbooks/kindle-koreader.md`
 
 ## Runbooks
 - `runbooks/rebuild-from-zero.md`: the whole stack from a blank cluster, in order.
@@ -29,7 +31,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `runbooks/cluster-cleanup.md`: removing an app and what it left behind.
 - `runbooks/cloudflare-access-argocd.md`: Cloudflare Access (email code) in front of the public Argo CD.
 - `platform/opentofu-proxmox.md`: the Proxmox VMs and LXCs as code (adopted one at a time).
-- `runbooks/proxmox-install.md`, `runbooks/couchdb-lxc-setup.md`, `runbooks/tailscale-mullvad-exit-node.md`
+- `runbooks/proxmox-install.md`, `runbooks/couchdb-lxc-setup.md`, `runbooks/tailscale-mullvad-exit-node.md`, `runbooks/kindle-koreader.md`
 
 ## Architecture
 - `architecture/production-architecture.md`: how this compares to production, and what to learn next.

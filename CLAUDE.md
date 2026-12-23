@@ -72,4 +72,4 @@ Learning the workflow from scratch: `docs/learn/onboarding-an-app.md` (a guided 
 
 ## When unsure
 Check how `kubernetes/apps/apps/wealthfolio/` does it — it is the smallest complete example (manifests + an
-ExternalSecret from OpenBao + docs/apps/wealthfolio.md). Every app now follows that shape — nothing uses SOPS.
+ExternalSecret from OpenBao + kubernetes/apps/apps/wealthfolio/README.md). Every app now follows that shape — nothing uses SOPS.

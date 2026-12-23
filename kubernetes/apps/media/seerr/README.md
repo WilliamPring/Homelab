@@ -9,7 +9,7 @@ The request page: search a movie or show, press Request, and Seerr sends it to R
 
 ## Setup
 1. Postgres + OpenBao: `arr-stack.md` → Setup steps 3–4.
-2. Jellyfin set up first (`jellyfin.md`).
+2. Jellyfin set up first (`../jellyfin/README.md`).
 3. Sync in Argo, open `https://requests.williampring.ca`:
    - Sign in with Jellyfin: URL `http://jellyfin.media.svc.cluster.local:8096`, your Jellyfin admin. That makes it Seerr's admin.
    - Radarr: `radarr.media.svc.cluster.local`, port `7878`, key `bao kv get -field=API_KEY homelab/radarr`, root folder `/data/library/movies`.

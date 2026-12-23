@@ -40,8 +40,8 @@ sudo k3s kubectl -n argocd exec deploy/argocd-notifications-controller -- \
 Nothing arrives? `kubectl -n argocd logs deploy/argocd-notifications-controller`. Template errors show at startup.
 
 ## Other senders
-- Gatus: outages (`docs/apps/gatus.md`).
-- Alertmanager: pod alerts via `bark-relay` (`docs/apps/grafana.md`).
+- Gatus: outages (`kubernetes/apps/monitoring/gatus/README.md`).
+- Alertmanager: pod alerts via `bark-relay` (`kubernetes/apps/monitoring/kube-prometheus-stack/README.md`).
 - Bark is the only channel. If Bark is down, nothing can tell you.
 
 ## Proxmox → Bark

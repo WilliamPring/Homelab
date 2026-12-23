@@ -28,7 +28,7 @@ Push → app appears in Argo (~3 min) → read the diff → Sync. Check pods are
 
 ## Ships with
 - `make validate` and `make lint` green.
-- `docs/apps/<app>.md` (same shape as `wealthfolio.md`) and a line in `docs/index.md`.
+- `<app>/README.md` (same shape as `kubernetes/apps/apps/wealthfolio/README.md`) and a line in `docs/index.md`.
 - Homepage tile: `kubernetes/apps/apps/homepage/config/services.yaml`.
 - Gatus endpoint: `kubernetes/apps/monitoring/gatus/configmap.yaml`.
 - Renovate can see the pin. Stateless apps go in the `stateless patch updates` group, migrating apps in `db-migration`.

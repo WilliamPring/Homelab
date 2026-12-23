@@ -45,7 +45,7 @@ Argo CD  →  deploys the apps from this git repo    (declarative; shows the dif
 
 Everything is reachable over **Tailscale** with **Let's Encrypt** certs (issued via Cloudflare DNS-01, so
 nothing has to be public). The deliberate exceptions reach the internet: `public-immich` (Immich share links), and
-`deploy` (Argo CD) + `bark` through a Cloudflare tunnel → NPMplus. One guide per app in `docs/apps/`.
+`deploy` (Argo CD) + `bark` through a Cloudflare tunnel → NPMplus. Each app directory has a `README.md` with its guide.
 
 ## Repo layout
 
@@ -120,7 +120,8 @@ Conventions for humans and AI tools: [`CLAUDE.md`](CLAUDE.md). Editor settings: 
 Start at **[`docs/index.md`](docs/index.md)**. Grouped by purpose:
 
 - `docs/learn/` — **[onboard an app: a guided lab](docs/learn/onboarding-an-app.md)** (start here to learn the workflow)
-- `docs/apps/` — one guide per app (Immich, Kavita + Calibre, Suwayomi, Navidrome, Kindle, qBittorrent + Gluetun, Karakeep, Actual, Wealthfolio, SearXNG, degoog, Homepage, Gatus, Bark, Grafana stack)
+- `kubernetes/apps/*/`/README.md` — one guide per app (Immich, Kavita, Calibre, Suwayomi, Navidrome, qBittorrent, Jellyfin, etc.)
+- `docs/apps/arr-stack.md` — the *arr stack workflow (Prowlarr, Sonarr, Radarr, Bazarr)
 - `docs/platform/` — **adding an app (onboarding checklist)**, Argo CD, TLS/cert-manager, secrets (day-to-day + deep dive), updates & notifications, CI, Valkey
 - `docs/runbooks/` — **rebuild from zero**, cheatsheet, cluster cleanup, Proxmox install, LXC how-tos
 - `docs/architecture/` — the plan docs (partly historical) and the learning roadmap

@@ -37,7 +37,7 @@ make hooks        # pre-commit hooks, once per clone
   pass. Never remove the required checks while it is on — GitHub would then merge instantly, red or not.
 - OpenTofu is pinned exactly in `validate.yaml` (`OPENTOFU_VERSION` + sha256). `required_version` in `opentofu/cloudflare/versions.tf` is a range (`~> 1.13.0`) so a package-manager `tofu` works locally; a Renovate bump past 1.13.x needs that range raised too. Paste the new hash like Helm's.
 - Helm is pinned in `validate.yaml` (`HELM_VERSION` + sha256), not taken from the runner image, which changes under you.
-  Held at 4.3.2 until immich-app/immich-charts#428 is fixed (see `docs/apps/immich.md`).
+  Held at 4.3.2 until immich-app/immich-charts#428 is fixed (see `kubernetes/apps/media/immich/README.md`).
 - The Renovate job runs the validator with `--strict`: a config that only needs MIGRATING fails it. When a Renovate bump
   turns this job red, run the same version locally and apply its `newConfig`.
 - Keep the Renovate job's Node at a version Renovate supports (held at 24 in `renovate.json`). On a newer Node, `npx` silently installs an ancient Renovate and the job goes red.

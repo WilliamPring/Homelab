@@ -103,7 +103,7 @@ Bark should push "update waiting", then "deployed".
 ## 5. Wire it in (real apps only)
 - Homepage tile: `kubernetes/apps/apps/homepage/config/services.yaml`.
 - Gatus: one `apps` endpoint (in-cluster URL) and one `edge` endpoint (hostname + cert expiry) in `kubernetes/apps/monitoring/gatus/configmap.yaml`.
-- Doc: `docs/apps/<app>.md` and a line in `docs/index.md`.
+- Doc: `<app>/README.md` (same shape as `kubernetes/apps/apps/wealthfolio/README.md`) and a line in `docs/index.md`.
 
 ## 6. Tear it down
 ```bash
