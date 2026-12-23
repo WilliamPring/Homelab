@@ -12,6 +12,6 @@ LAN `192.168.68.0/24`, gateway `.1`. Hosts: `pve-a.home.arpa` `.10` (16GB), `pve
    echo "deb http://download.proxmox.com/debian/pve $(. /etc/os-release; echo $VERSION_CODENAME) pve-no-subscription" > /etc/apt/sources.list.d/pve-no-subscription.list
    apt update && apt -y full-upgrade
    ```
-6. Upload a Debian ISO, create the VM, point the Ansible inventory at it.
+6. Upload a Debian ISO, create the VM, point the Ansible inventory at it. (Guests are becoming code: `docs/platform/opentofu-proxmox.md`. Create new ones there.)
 
 Wrong subnet after install: check `ip a` (vmbr0), fix `/etc/network/interfaces` and `/etc/hosts`, reboot.

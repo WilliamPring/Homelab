@@ -1,0 +1,3 @@
+# operator/opentofu fields this module needs (besides the shared state credentials).
+TF_VAR_pve_a_api_token
+TF_VAR_pve_b_api_token
