@@ -1,0 +1,27 @@
+# https://lidarr.williampring.ca — Tailscale-only (the OpenTofu wildcard record → master Tailscale IP).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lidarr
+  namespace: media
+  labels:
+    app: lidarr
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - lidarr.williampring.ca
+      secretName: lidarr-tls
+  rules:
+    - host: lidarr.williampring.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: lidarr
+                port:
+                  number: 8686

@@ -1,0 +1,57 @@
+# Lidarr storage.
+#   media  → NFS  TrueNAS tank/media (the WHOLE dataset) at /data. Lidarr reads torrents/ and
+#                 hardlinks into library/music. Every *arr + qBittorrent mounts this same dataset, so the
+#                 hardlink stays inside one filesystem. A second PV for the same path is normal: one PV
+#                 binds one claim.
+#   config → local-path  config.xml, logs, poster cache. Rebuildable: the DB is on Postgres and the API
+#                 key in OpenBao. Losing it means re-entering settings, not losing the library.
+#
+# ⚠️ PREREQ on TrueNAS, once (dataset tank/media, owner arr:3001 = 2103:3001):
+#    mkdir -p /mnt/tank/media/torrents/music /mnt/tank/media/library/music
+#    chown 2103:3001 /mnt/tank/media/torrents/music /mnt/tank/media/library/music
+#    chmod 775 /mnt/tank/media/torrents/music /mnt/tank/media/library/music
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: lidarr-media-nfs
+  labels:
+    app: lidarr
+spec:
+  capacity:
+    storage: 10Ti            # nominal: NFS doesn't enforce it, the TrueNAS dataset does
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain      # deleting the claim never touches the media
+  storageClassName: ""
+  nfs:
+    server: "192.168.68.106"                 # TrueNAS
+    path: /mnt/tank/media                    # dataset tank/media
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lidarr-media
+  namespace: media
+  labels:
+    app: lidarr
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  volumeName: lidarr-media-nfs
+  resources:
+    requests:
+      storage: 10Ti
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lidarr-config
+  namespace: media
+  labels:
+    app: lidarr
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi           # mostly the poster cache (MediaCover/)

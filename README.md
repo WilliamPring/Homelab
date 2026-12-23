@@ -33,7 +33,7 @@ Argo CD  →  deploys the apps from this git repo    (declarative; shows the dif
 | | **Navidrome** | music streaming (Subsonic apps on iOS) | `music` |
 | | **qBittorrent** + Gluetun | torrents, through Mullvad | `qbittorrent` |
 | | **Jellyfin** · **Seerr** | movies & TV streaming · requests | `jellyfin` · `requests` |
-| | **Sonarr** · **Radarr** · **Prowlarr** · **Bazarr** | TV · movies · indexers · subtitles (hardlinked imports) | `sonarr` · `radarr` · `prowlarr` · `bazarr` |
+| | **Sonarr** · **Radarr** · **Lidarr** · **Prowlarr** · **Bazarr** | TV · movies · music · indexers · subtitles (hardlinked imports) | `sonarr` · `radarr` · `lidarr` · `prowlarr` · `bazarr` |
 | `apps` | **SearXNG** · **degoog** | private metasearch · search aggregator | `private` · `search` |
 | | **Karakeep** | bookmarks with archived copies | `karakeep` |
 | | **Actual** | envelope budgeting | `actual` |
@@ -91,7 +91,7 @@ New to it? Onboard a throwaway app with the guided lab: [`docs/learn/onboarding-
 | k3s worker (32GB) — `k3s-worker-01` | `192.168.68.62` | Immich, Suwayomi, qBittorrent, Jellyfin are pinned here |
 | file server (NFS `/data`) | `192.168.68.50` | being retired: Actual, Karakeep, Homepage's disk tile |
 | TrueNAS (NFS) | `192.168.68.106` | `tank/photos` (Immich) · `tank/media` (library, music, torrents) |
-| Postgres LXC | `192.168.68.7` | Sonarr, Radarr, Prowlarr, Bazarr, Seerr (old Ghostfolio, RomM, Vaultwarden databases kept as backups) |
+| Postgres LXC | `192.168.68.7` | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr (old Ghostfolio, RomM, Vaultwarden databases kept as backups) |
 | Valkey / Redis | `192.168.68.103` | Immich, degoog |
 
 LAN NodePorts (plain http, same WiFi — e.g. for the Kindle): Kavita `:30500` · Calibre-Web `:30083` ·
@@ -121,7 +121,7 @@ Start at **[`docs/index.md`](docs/index.md)**. Grouped by purpose:
 
 - `docs/learn/` — **[onboard an app: a guided lab](docs/learn/onboarding-an-app.md)** (start here to learn the workflow)
 - `kubernetes/apps/*/`/README.md` — one guide per app (Immich, Kavita, Calibre, Suwayomi, Navidrome, qBittorrent, Jellyfin, etc.)
-- `docs/apps/arr-stack.md` — the *arr stack workflow (Prowlarr, Sonarr, Radarr, Bazarr)
+- `docs/apps/arr-stack.md` — the *arr stack workflow (Prowlarr, Sonarr, Radarr, Lidarr, Bazarr)
 - `docs/platform/` — **adding an app (onboarding checklist)**, Argo CD, TLS/cert-manager, secrets (day-to-day + deep dive), updates & notifications, CI, Valkey
 - `docs/runbooks/` — **rebuild from zero**, cheatsheet, cluster cleanup, Proxmox install, LXC how-tos
 - `docs/architecture/` — the plan docs (partly historical) and the learning roadmap

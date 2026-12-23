@@ -1,0 +1,103 @@
+# Lidarr — Music: watches Prowlarr's music indexers, sends grabs to qBittorrent, then imports the
+# finished release into the music library with a HARDLINK (docs/apps/arr-stack.md).
+#
+#   /data   → NFS  TrueNAS tank/media, the WHOLE dataset (torrents/ + library/). One mount on
+#                  purpose: a hardlink only works inside one filesystem, and qBittorrent mounts the
+#                  same dataset at the same /data path, so the paths it reports exist here as-is.
+#   /config → local-path  config.xml, logs, poster cache. The DATABASE is not here: it is on the
+#                  Postgres LXC (LIDARR__POSTGRES__*), so no SQLite ever sits on NFS.
+#
+# Every LIDARR__<SECTION>__<KEY> env var overrides config.xml (Servarr's .NET configuration).
+# Image: LinuxServer, the STABLE branch. Its develop-* tags are skipped by the Renovate rule.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lidarr
+  namespace: media
+  labels:
+    app: lidarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # RWO config volume, and Lidarr assumes it is the only writer of its DB
+  selector:
+    matchLabels:
+      app: lidarr
+  template:
+    metadata:
+      labels:
+        app: lidarr
+    spec:
+      # A Service named `lidarr` would inject LIDARR_PORT=tcp://… . Servarr reads LIDARR__* (double
+      # underscore), so it would not collide, but nothing here needs service links.
+      enableServiceLinks: false
+      containers:
+        - name: lidarr
+          image: lscr.io/linuxserver/lidarr:3.1.6   # pinned — Renovate PRs bumps
+          env:
+            - name: TZ
+              value: "America/Vancouver"
+            # LinuxServer's init starts as root, chowns /config, then drops to this uid:gid.
+            # 2103:3001 = TrueNAS `arr` user + group 3001: the owner of tank/media.
+            - name: PUID
+              value: "2103"
+            - name: PGID
+              value: "3001"
+            - name: UMASK
+              value: "002"              # files 664 / dirs 775: the group can manage what Lidarr writes
+            # ── auth: a login on every request. "DisabledForLocalAddresses" would let anyone in
+            #    through the Ingress: Traefik's pod IP (10.42.x) counts as a local address.
+            - name: LIDARR__AUTH__METHOD
+              value: "Forms"
+            - name: LIDARR__AUTH__REQUIRED
+              value: "Enabled"
+            # Fixed API key from OpenBao, so Prowlarr can be wired to a key that
+            # survives losing /config. Without it Lidarr would invent a new one.
+            - name: LIDARR__AUTH__APIKEY
+              valueFrom:
+                secretKeyRef: { name: lidarr-secret, key: API_KEY }
+            - name: LIDARR__LOG__ANALYTICSENABLED
+              value: "False"
+            # ── database: Postgres LXC, role `lidarr`, databases `lidarr` + `lidarr_log`
+            #    (scripts/postgres-app-setup.sh lidarr lidarr_log). Lidarr creates its tables.
+            - name: LIDARR__POSTGRES__HOST
+              value: "192.168.68.7"
+            - name: LIDARR__POSTGRES__PORT
+              value: "5432"
+            - name: LIDARR__POSTGRES__USER
+              value: "lidarr"
+            - name: LIDARR__POSTGRES__PASSWORD
+              valueFrom:
+                secretKeyRef: { name: lidarr-secret, key: POSTGRES_PASSWORD }
+            - name: LIDARR__POSTGRES__MAINDB
+              value: "lidarr"
+            - name: LIDARR__POSTGRES__LOGDB
+              value: "lidarr_log"
+          ports:
+            - name: http
+              containerPort: 8686
+          # /ping answers 200 without auth (Servarr's health endpoint).
+          readinessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: media
+              mountPath: /data
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: lidarr-config
+        - name: media
+          persistentVolumeClaim:
+            claimName: lidarr-media
