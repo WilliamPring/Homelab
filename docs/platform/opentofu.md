@@ -12,8 +12,8 @@ credentials never loads another's.
 | Module | What | Doc |
 |---|---|---|
 | `opentofu/cloudflare/` | DNS, tunnel, Access apps | this page |
-| `opentofu/openbao/` | Mounts, policies, auth backends | [`opentofu-openbao.md`](opentofu-openbao.md) |
-| `opentofu/proxmox/` | Templates, VMs, LXCs | [`opentofu-proxmox.md`](opentofu-proxmox.md) |
+| `opentofu/openbao/` | Mounts, policies, auth backends | [`opentofu/openbao/README.md`](../../opentofu/openbao/README.md) |
+| `opentofu/proxmox/` | Templates, VMs, LXCs | [`opentofu/proxmox/README.md`](../../opentofu/proxmox/README.md) |
 
 Every module uses the same commands, picked with `MOD` (default `cloudflare`):
 ```bash
