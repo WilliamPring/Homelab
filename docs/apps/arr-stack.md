@@ -1,88 +1,47 @@
 # *arr stack: Prowlarr, Sonarr, Radarr, Bazarr
 
-Automated movies and TV. Seerr takes a request, Sonarr/Radarr find it through Prowlarr's indexers, qBittorrent downloads it (Mullvad only), Sonarr/Radarr hardlink it into the library, Bazarr adds subtitles, and Jellyfin plays it.
+Automated movies and TV. Seerr requests → Sonarr/Radarr find via Prowlarr → qBittorrent downloads (Mullvad) → hardlink to library → Bazarr subtitles → Jellyfin plays.
 
-```
-Seerr ──request──▶ Sonarr / Radarr ──search──▶ Prowlarr ──▶ indexers (home IP, HTTPS API)
-                        │ grab
-                        ▼
-                   qBittorrent ──peers──▶ Mullvad only     writes /data/torrents/{tv,movies}
-                        │ done
-                        ▼
-                   Sonarr / Radarr  HARDLINK → /data/library/{tv,movies} ──▶ Jellyfin, Bazarr
-```
-
-| App | URL (Tailscale) | Port | Database (Postgres .7) | Media mount |
+| App | URL | Port | DB | Media mount |
 |---|---|---|---|---|
 | Prowlarr | `prowlarr.williampring.ca` | 9696 | `prowlarr` + `prowlarr_log` | none |
-| Sonarr | `sonarr.williampring.ca` | 8989 | `sonarr` + `sonarr_log` | tank/media → `/data` |
-| Radarr | `radarr.williampring.ca` | 7878 | `radarr` + `radarr_log` | tank/media → `/data` |
-| Bazarr | `bazarr.williampring.ca` | 6767 | `bazarr` | tank/media/library → `/data/library` |
+| Sonarr | `sonarr.williampring.ca` | 8989 | `sonarr` + `sonarr_log` | `tank/media` → `/data` |
+| Radarr | `radarr.williampring.ca` | 7878 | `radarr` + `radarr_log` | `tank/media` → `/data` |
+| Bazarr | `bazarr.williampring.ca` | 6767 | `bazarr` | `tank/media/library` → `/data/library` |
 
-- Manifests: `kubernetes/apps/media/{prowlarr,sonarr,radarr,bazarr}/`, namespace `media`. Manual sync. Renovate PRs carry `db-migration`.
-- Images: LinuxServer, **stable** tags only (`<version>-ls<n>`). A regex rule in `renovate.json` parses them and skips the develop/nightly tags.
-- Runs as `arr` (PUID 2103, PGID 3001), UMASK 002, same as qBittorrent.
-- Config (`config.xml`, logs, posters) on local-path. The databases are on the Postgres LXC, so there is no SQLite on NFS and no state to lose with a node.
-- Secrets: OpenBao `homelab/{sonarr,radarr,prowlarr}` → `API_KEY`, `POSTGRES_PASSWORD`; `homelab/bazarr` → `POSTGRES_PASSWORD`.
+**Runs as:** `arr` (2103:3001), UMASK 002
+**Secrets:** OpenBao `homelab/{sonarr,radarr,prowlarr}` → `API_KEY`, `POSTGRES_PASSWORD`; `homelab/bazarr` → `POSTGRES_PASSWORD`
 
-## Why one `/data` mount (hardlinks)
-A finished download and its library copy are the **same file** (a hardlink): no second copy on disk, and qBittorrent keeps seeding while Jellyfin plays it. A hardlink only works inside one filesystem. So qBittorrent, Sonarr and Radarr all mount the whole `tank/media` dataset at the same `/data` path. Never split `torrents/` and `library/` into separate datasets or separate mounts, or imports silently become copies.
+## Hardlinks require one mount
+qBittorrent, Sonarr, Radarr all mount `tank/media` at `/data`. Finished downloads are hardlinked into the library — no second copy.
 
 ```
-/mnt/tank/media            (dataset tank/media, owner 2103:3001, 775)
-├── torrents/{incomplete,tv,movies}   qBittorrent
-└── library/{tv,movies}               Sonarr / Radarr import here; Jellyfin + Bazarr read
-    (library/manga, books, … are Kavita/Calibre's, untouched)
+/mnt/tank/media (2103:3001, 775)
+├── torrents/{incomplete,tv,movies}
+└── library/{tv,movies}
 ```
 
-## Setup (in order)
-1. **TrueNAS**, as root:
+## Setup
+1. **TrueNAS:**
    ```bash
    mkdir -p /mnt/tank/media/torrents/{incomplete,tv,movies} /mnt/tank/media/library/{tv,movies}
    chown -R 2103:3001 /mnt/tank/media/torrents /mnt/tank/media/library/tv /mnt/tank/media/library/movies
    chmod -R 775 /mnt/tank/media/torrents /mnt/tank/media/library/tv /mnt/tank/media/library/movies
    ```
-2. **qBittorrent onto TrueNAS** first: `../../kubernetes/apps/media/qbittorrent/README.md` → Move to TrueNAS.
-3. **Postgres LXC** (.7), as root. Each run prints that role's password:
+2. qBittorrent setup first (see qbittorrent README)
+3. **Postgres LXC:** `sh postgres-app-setup.sh sonarr sonarr_log` (and radarr, prowlarr, bazarr, seerr)
+4. **OpenBao:** Add all secrets before syncing
    ```bash
-   sh postgres-app-setup.sh sonarr sonarr_log
-   sh postgres-app-setup.sh radarr radarr_log
-   sh postgres-app-setup.sh prowlarr prowlarr_log
-   sh postgres-app-setup.sh bazarr
-   sh postgres-app-setup.sh seerr
+   bao kv put homelab/sonarr API_KEY=$(openssl rand -hex 16) POSTGRES_PASSWORD=<from step 3>
+   # repeat for radarr, prowlarr, bazarr, seerr
    ```
-4. **OpenBao**, before any Sync (ESO writes nothing until every key exists):
-   ```bash
-   bao kv put homelab/sonarr   API_KEY=$(openssl rand -hex 16) POSTGRES_PASSWORD=<from step 3>
-   bao kv put homelab/radarr   API_KEY=$(openssl rand -hex 16) POSTGRES_PASSWORD=<…>
-   bao kv put homelab/prowlarr API_KEY=$(openssl rand -hex 16) POSTGRES_PASSWORD=<…>
-   bao kv put homelab/bazarr   POSTGRES_PASSWORD=<…>
-   bao kv put homelab/seerr    DB_PASS=<…>
-   ```
-5. **Sync** prowlarr, sonarr, radarr, then bazarr. Open each one: the first visit asks you to create the login (Forms auth is forced on).
+5. Sync in order: prowlarr, sonarr, radarr, then bazarr
 
-## Wiring (once, in the UIs)
-Use the in-cluster addresses: `http://<app>.media.svc.cluster.local:<port>`. Get an API key with `bao kv get -field=API_KEY homelab/<app>`.
-1. **Sonarr / Radarr → Settings → Media Management**: root folder `/data/library/tv` (Sonarr), `/data/library/movies` (Radarr). Keep **Use Hardlinks instead of Copy** on.
-2. **Sonarr / Radarr → Settings → Download Clients → qBittorrent**: host `qbittorrent.media.svc.cluster.local`, port `8080`, your WebUI login, category `tv` / `movies`. No Remote Path Mapping: the paths match.
-3. **Prowlarr → Settings → Apps**: add Sonarr and Radarr (Prowlarr server `http://prowlarr.media.svc.cluster.local:9696`, plus each app's URL and key). Then add indexers in Prowlarr only: it pushes them to both.
-4. **Bazarr → Settings → Sonarr / Radarr**: the same addresses and keys. Paths match, so no path mapping. Set your languages, add providers, and turn on login (Settings → General → Security).
-5. **Seerr** and **Jellyfin**: `../../kubernetes/apps/media/seerr/README.md`, `../../kubernetes/apps/media/jellyfin/README.md`.
-6. Quality profiles: the TRaSH Guides (trash-guides.info) custom formats are the standard. Recyclarr can sync them from git later.
+## Wiring
+In-cluster URLs: `http://<app>.media.svc.cluster.local:<port>`
 
-## Day to day
-- Add something: request it in Seerr (`requests.williampring.ca`), or add it directly in Sonarr/Radarr.
-- Stuck in the queue: Activity → Queue in Sonarr/Radarr. "Not a hardlink" or a slow import means the paths are on different mounts (see above).
-- Updates come as Renovate PRs. Each app migrates its database on start, so read the release notes, then merge and Sync.
-
-## Login and Pocket ID
-The ARRs have no OIDC: each keeps its own Forms login. Auth is `Enabled`, not `DisabledForLocalAddresses`, because Traefik's pod IP counts as a local address and would let everyone in through the Ingress. Putting them behind Pocket ID later means Traefik forward-auth plus a bypass for `/api` (API key) calls. Not done.
-
-## Homepage widgets
-The tiles have no widgets yet. A widget needs the app's API key as a `HOMEPAGE_VAR_*` in `homepage-secret`. Homepage auto-syncs, so add the keys to OpenBao `homelab/homepage` **before** merging the widget change.
-
-## Gotchas
-- Pod crash-loops on start with a Postgres error: the DB, role or pg_hba line is missing, or the password in OpenBao is stale (re-running the script resets it).
-- `Permission denied` on import: the folder isn't owned by 2103:3001 or isn't group-writable. `ls -ln /mnt/tank/media/library` on TrueNAS.
-- Prowlarr searches go out from your home IP, not Mullvad. Only qBittorrent's peer traffic is VPN-only.
-- A tracker behind a Cloudflare challenge needs FlareSolverr. Not deployed.
+1. Sonarr/Radarr → Media Management: root folder `/data/library/{tv,movies}`, "Use Hardlinks" on
+2. Sonarr/Radarr → Download Clients: `qbittorrent.media.svc.cluster.local:8080`, category `tv`/`movies`
+3. Prowlarr → Settings → Apps: add Sonarr/Radarr, then add indexers (pushes to both)
+4. Bazarr → Settings → Sonarr/Radarr: same addresses and keys
+5. Connect Seerr and Jellyfin separately
