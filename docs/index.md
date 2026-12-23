@@ -16,6 +16,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `platform/ci.md`: GitHub Actions checks and `make check`.
 - `platform/redis.md`: shared Valkey on .103, one ACL user per app.
 - `platform/opentofu.md`: Cloudflare as code (Access apps, wildcard DNS), state in R2, applied by hand.
+- `platform/opentofu-openbao.md`: OpenBao's mounts, policies, auth methods and ESO role as code (never secret values).
 
 ## Apps
 - Media: `apps/immich.md`, `apps/kavita.md`, `apps/calibre.md`, `apps/suwayomi.md`, `apps/navidrome.md`, `apps/kindle.md`, `apps/qbittorrent.md`, `apps/arr-stack.md` (Prowlarr, Sonarr, Radarr, Bazarr), `apps/jellyfin.md`, `apps/seerr.md`

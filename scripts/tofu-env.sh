@@ -38,7 +38,10 @@ _tofu_env() {
     sed -n '/^  ca\.crt: |/,$p' "$root/kubernetes/apps/external-secrets/external-secrets-store/openbao-ca.yaml" \
       | tail -n +2 | sed 's/^    //' > "$ca"
     export BAO_CACERT="$ca"
+  export VAULT_CACERT="$ca"
   fi
+  # Copy CA cert to a fixed location for the vault provider in OpenTofu
+  cp "$BAO_CACERT" /tmp/openbao-ca.pem
 
   if [ -z "${BAO_TOKEN:-}" ]; then
     BAO_TOKEN=$(bao login -method=userpass -token-only username="${BAO_USER:-william}") || { echo "tofu-env: OpenBao login failed" >&2; return 1; }

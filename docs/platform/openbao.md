@@ -78,6 +78,7 @@ Rebuild order after a cluster wipe:
 4. Sync the apps.
 
 ## First-time setup (already done)
+Now code in `opentofu/openbao/` ([`opentofu-openbao.md`](opentofu-openbao.md)), except the `william` user. Kept as the record.
 ```bash
 bao secrets enable -path=homelab -version=2 kv
 bao policy write eso-read - <<'EOF'
