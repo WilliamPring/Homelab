@@ -14,7 +14,7 @@ GitHub Actions checks every push and PR. It reads the repo only and never touche
   - G: warn on missing readiness probe or resources
 - `lint`: yamllint (pinned)
 - `renovate-config`: `renovate.json` parses under `--strict`, using a pinned Renovate
-- `opentofu`: `tofu fmt -check` + `tofu validate` on `opentofu/` with the pinned OpenTofu and provider. No credentials: it never plans or applies (you do, by hand: `docs/platform/opentofu.md`). **Not a required check yet**: add `opentofu (fmt · validate)` in Settings → Branches if you want it to block merges.
+- `opentofu`: `tofu fmt -check` + `tofu validate` on every module in `opentofu/` (each folder with a `versions.tf`) with the pinned OpenTofu and provider. No credentials: it never plans or applies (you do, by hand: `docs/platform/opentofu.md`). **Not a required check yet**: add `opentofu (fmt · validate)` in Settings → Branches if you want it to block merges.
 - `render-diff`: not a gate. Posts the rendered before/after diff of every app on the PR, so a one-line chart bump shows what really changes.
 
 ## Local
@@ -23,7 +23,7 @@ make check        # everything
 make conventions  # fast, no helm
 make validate     # needs kubectl, helm, ruby, kubeconform
 make lint
-make tofu-check   # opentofu/: fmt + validate (needs tofu)
+make tofu-check   # opentofu/: fmt + validate every module (needs tofu)
 make hooks        # pre-commit hooks, once per clone
 ```
 

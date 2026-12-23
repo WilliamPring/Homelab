@@ -2,9 +2,31 @@
 
 `opentofu/cloudflare/` describes part of the Cloudflare account, and OpenTofu makes Cloudflare match it. OpenTofu is the open-source fork of Terraform: same language, same providers, `tofu` instead of `terraform`.
 
-One owner per thing: **Ansible** = the nodes, **Argo CD** = the apps, **OpenTofu** = Cloudflare. Whatever is in `opentofu/` is changed only through it. A dashboard edit to one of those things is drift, and the next `apply` undoes it.
+One owner per thing: **Ansible** = inside the nodes, **Argo CD** = the apps, **OpenTofu** = systems outside the cluster that have an API (Cloudflare first). Whatever is in `opentofu/` is changed only through it. A dashboard edit to one of those things is drift, and the next `apply` undoes it.
 
-## What it manages (today)
+## Modules
+One root module per system, each its own folder under `opentofu/`, with its own state (`<module>/terraform.tfstate` in the
+R2 bucket) and its own credentials. A Cloudflare mistake can't touch another module, and loading one module's
+credentials never loads another's.
+
+| Module | Doc |
+|---|---|
+| `opentofu/cloudflare/` | this page |
+| other `opentofu/<module>/` | `docs/platform/opentofu-<module>.md` |
+
+Every module uses the same commands, picked with `MOD` (default `cloudflare`):
+```bash
+source scripts/tofu-env.sh <module>     # state credentials + that module's own (opentofu/<module>/tofu-env.fields)
+make tofu-plan  MOD=<module>
+make tofu-apply MOD=<module>
+make tofu-check                         # fmt + validate every module, no credentials (CI does the same)
+```
+New module: a folder with `versions.tf` (copy cloudflare's; change the backend `key`), `providers.tf`, `variables.tf`
+(`account_id`, `state_passphrase`), `terraform.tfvars.example`, a committed `.terraform.lock.hcl`
+(`tofu providers lock -platform=linux_amd64 -platform=darwin_arm64`), and `tofu-env.fields` listing the
+`operator/opentofu` fields it needs. CI and `make tofu-check` find it on their own.
+
+## What the Cloudflare module manages (today)
 | File | What |
 |---|---|
 | **`apps.tf`** | ⭐ **The one to edit.** `local.public_apps`: every hostname that comes in through the tunnel (`deploy`, `pulse`, `bark`, `public-immich`), its Access title, `access = "owner"` (email-code login) or `"public"`, and `public_paths` that skip the login (`deploy/healthz` for Gatus). |
@@ -168,7 +190,7 @@ Merge the PR. The docs and the code now describe what's live.
 
 ## Day to day
 1. Change `opentofu/cloudflare/*.tf` on a branch, open a PR. CI runs fmt + validate.
-2. Before merging, `source scripts/tofu-env.sh && make tofu-plan` on the branch and read it. Paste the plan summary in the PR if you like.
+2. Before merging, `source scripts/tofu-env.sh && make tofu-plan` (other modules: `source scripts/tofu-env.sh <module>` + `MOD=<module>`) on the branch and read it. Paste the plan summary in the PR if you like.
 3. Merge, then from `main`: `make tofu-plan` again and `make tofu-apply`. Applying from `main` keeps what's live equal to what's merged.
 4. Drift check any time: `tofu plan` → *No changes*. If it shows a change you didn't make, someone (you) edited it in the dashboard. Put that edit in code, or let the apply undo it.
 

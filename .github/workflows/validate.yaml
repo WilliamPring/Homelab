@@ -150,5 +150,13 @@ jobs:
       # No credentials here, on purpose: CI never plans or applies. -backend=false skips R2;
       # validate still downloads the pinned provider and checks every attribute against it.
       - run: tofu fmt -check -recursive -diff opentofu
-      - working-directory: opentofu/cloudflare
-        run: tofu init -backend=false -input=false && tofu validate
+      # Every root module (a folder with a versions.tf), so a new one is checked without editing CI.
+      - name: tofu validate (every module)
+        run: |
+          set -euo pipefail
+          for d in opentofu/*/; do
+            [ -f "$d/versions.tf" ] || continue
+            echo "::group::$d"
+            (cd "$d" && tofu init -backend=false -input=false && tofu validate)
+            echo "::endgroup::"
+          done
