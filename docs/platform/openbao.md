@@ -77,23 +77,9 @@ Rebuild order after a cluster wipe:
 3. Sync `external-secrets-store`. `kubectl get clustersecretstore openbao` → Valid.
 4. Sync the apps.
 
-## First-time setup (already done)
-Now code in `opentofu/openbao/` ([`opentofu-openbao.md`](opentofu-openbao.md)), except the `william` user. Kept as the record.
-```bash
-bao secrets enable -path=homelab -version=2 kv
-bao policy write eso-read - <<'EOF'
-path "homelab/data/*"     { capabilities = ["read"] }
-path "homelab/metadata/*" { capabilities = ["read", "list"] }
-EOF
-bao auth enable approle
-bao write auth/approle/role/eso token_policies=eso-read token_ttl=1h token_max_ttl=4h secret_id_ttl=0 secret_id_num_uses=0
-bao policy write admin - <<'EOF'
-path "*" { capabilities = ["create", "read", "update", "delete", "list", "sudo"] }
-EOF
-bao auth enable userpass
-read -rs -p "Password: " PW; echo
-bao write auth/userpass/users/william password="$PW" token_policies=admin; unset PW
-```
+## Setup
+Mounts, policies, auth backends and ESO's role are code in `opentofu/openbao/` ([`opentofu-openbao.md`](opentofu-openbao.md)).
+The `william` user password was set manually and is not tracked.
 
 Regenerate the cert (then paste the new public cert into `openbao-ca.yaml`, indented 4 spaces, and sync `external-secrets-store`):
 ```bash

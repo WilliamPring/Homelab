@@ -9,10 +9,11 @@ One root module per system, each its own folder under `opentofu/`, with its own 
 R2 bucket) and its own credentials. A Cloudflare mistake can't touch another module, and loading one module's
 credentials never loads another's.
 
-| Module | Doc |
-|---|---|
-| `opentofu/cloudflare/` | this page |
-| other `opentofu/<module>/` | `docs/platform/opentofu-<module>.md` |
+| Module | What | Doc |
+|---|---|---|
+| `opentofu/cloudflare/` | DNS, tunnel, Access apps | this page |
+| `opentofu/openbao/` | Mounts, policies, auth backends | [`opentofu-openbao.md`](opentofu-openbao.md) |
+| `opentofu/proxmox/` | Templates, VMs, LXCs | [`opentofu-proxmox.md`](opentofu-proxmox.md) |
 
 Every module uses the same commands, picked with `MOD` (default `cloudflare`):
 ```bash
