@@ -1,5 +1,5 @@
-# Token + CA come from `source scripts/tofu-env.sh openbao` (VAULT_TOKEN = your login, VAULT_CACERT).
+# Token + CA come from `source scripts/tofu-env.sh openbao`: VAULT_TOKEN = your own login (never root),
+# VAULT_CACERT = OpenBao's self-signed CA, the same one ESO trusts. TLS is verified: no skip_tls_verify.
 provider "vault" {
-  address         = "https://192.168.68.91:8200"
-  skip_tls_verify = true
+  address = "https://192.168.68.91:8200"
 }

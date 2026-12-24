@@ -15,8 +15,10 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `platform/updates-and-notifications.md`: Renovate, plus Argo/Proxmox → Bark.
 - `platform/ci.md`: GitHub Actions checks and `make check`.
 - `platform/redis.md`: shared Valkey on .103, one ACL user per app.
-- `platform/opentofu.md`: Cloudflare as code (Access apps, wildcard DNS), state in R2, applied by hand.
-- `opentofu/openbao/README.md`: OpenBao's mounts, policies, auth methods and ESO role as code.
+- `platform/opentofu.md`: OpenTofu, one module per system outside the cluster, state in R2, applied by hand.
+  - `../opentofu/cloudflare/README.md`: tunnel routes, DNS, Access.
+  - `../opentofu/openbao/README.md`: OpenBao's mounts, policies, auth methods and ESO role.
+  - `../opentofu/proxmox/README.md`: the Proxmox VMs and LXCs (adopted one at a time; none yet).
 
 ## Apps (each app directory has a README.md)
 - Media: `kubernetes/apps/media/immich/`, `kubernetes/apps/media/kavita/`, `kubernetes/apps/media/calibre/`, `kubernetes/apps/media/suwayomi/`, `kubernetes/apps/media/navidrome/`, `kubernetes/apps/media/qbittorrent/`, `kubernetes/apps/media/jellyfin/`, `kubernetes/apps/media/seerr/`
@@ -30,7 +32,6 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 - `runbooks/cheatsheet.md`: everyday commands.
 - `runbooks/cluster-cleanup.md`: removing an app and what it left behind.
 - `runbooks/cloudflare-access-argocd.md`: Cloudflare Access (email code) in front of the public Argo CD.
-- `platform/opentofu-proxmox.md`: the Proxmox VMs and LXCs as code (adopted one at a time).
 - `runbooks/proxmox-install.md`, `runbooks/couchdb-lxc-setup.md`, `runbooks/tailscale-mullvad-exit-node.md`, `runbooks/kindle-koreader.md`
 
 ## Architecture

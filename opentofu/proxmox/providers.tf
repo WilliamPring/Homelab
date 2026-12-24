@@ -2,7 +2,7 @@
 # with `provider = proxmox.pve_a` / `proxmox.pve_b` AND `node_name` (the Proxmox node name).
 # Tokens come from the environment (`source scripts/tofu-env.sh proxmox`): API token of user
 # tofu@pve, never root's password. TLS is verified: trust each host's pve-root-ca.pem on the
-# machine you plan from (docs/platform/opentofu-proxmox.md, step 2) instead of `insecure = true`.
+# machine you plan from (opentofu/proxmox/README.md, step 2) instead of `insecure = true`.
 
 provider "proxmox" {
   alias     = "pve_a"

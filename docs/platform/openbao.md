@@ -78,8 +78,24 @@ Rebuild order after a cluster wipe:
 4. Sync the apps.
 
 ## Setup
-Mounts, policies, auth backends and ESO's role are code in `opentofu/openbao/` ([`opentofu-openbao.md`](opentofu-openbao.md)).
-The `william` user password was set manually and is not tracked.
+Mounts, policies, auth backends and ESO's role are code in `opentofu/openbao/` ([`opentofu/openbao/README.md`](../../opentofu/openbao/README.md)).
+The `william` user is not: the module logs in AS that user, and its password would land in state.
+
+On a **fresh** OpenBao (rebuild), bootstrap just enough by hand for OpenTofu to log in, then let it do the rest. As
+root, on the LXC:
+```bash
+bao auth enable userpass
+bao policy write admin - <<'EOF'
+path "*" { capabilities = ["create", "read", "update", "delete", "list", "sudo"] }
+EOF
+read -rs -p "Password: " PW; echo
+bao write auth/userpass/users/william password="$PW" token_policies=admin; unset PW
+bao secrets enable -path=operator -version=2 kv   # tofu-env.sh reads the state credentials from here
+```
+Put the `operator/opentofu` fields back (from your password manager / backup), then from your machine:
+`source scripts/tofu-env.sh openbao`, `make tofu-plan MOD=openbao`. The plan must **import** `userpass`, `admin` and
+`operator` (keep or re-add only those three blocks in `imports.tf`; an import block for something that doesn't exist
+fails) and **create** the rest. Revoke the root token afterwards.
 
 Regenerate the cert (then paste the new public cert into `openbao-ca.yaml`, indented 4 spaces, and sync `external-secrets-store`):
 ```bash

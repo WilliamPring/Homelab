@@ -31,7 +31,8 @@ This repo is a personal k3s homelab, deployed by Argo CD from git. Read this bef
   Do not "fix" those unasked — see the known debt in `docs/platform/openbao.md`.
 - **One owner per thing.** Ansible = nodes (Tailscale, k3s, the few out-of-git secrets/labels). Argo = every app.
   OpenTofu (`opentofu/<module>/`, one root module + state per system) = things outside the cluster with an API:
-  Cloudflare (Access apps/policies, tunnel routes, DNS) first. Applied by the owner by hand
+  Cloudflare (Access, tunnel routes, DNS), OpenBao's config (mounts, policies, auth;
+  never secret values) and Proxmox guests (adopted one per PR; none yet). Applied by the owner by hand
   (`make tofu-plan MOD=…` / `make tofu-apply MOD=…`), never from CI; don't edit what a module owns in its own UI.
   Docs: `docs/platform/opentofu.md`.
 - **Hostnames** are `*.williampring.ca` → the master's Tailscale IP (DNS-only). Internet-facing exceptions:

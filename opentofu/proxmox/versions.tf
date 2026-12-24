@@ -1,6 +1,6 @@
 # OpenTofu owns the Proxmox GUESTS: the VMs and LXCs themselves (CPU, RAM, disks, NIC, start on
 # boot). What runs INSIDE them is Ansible's (OS, k3s, Tailscale) or a runbook's (Postgres, OpenBao).
-# Docs: docs/platform/opentofu-proxmox.md
+# Docs: opentofu/proxmox/README.md
 terraform {
   # Same range as opentofu/cloudflare; CI is the exact pin (OPENTOFU_VERSION in validate.yaml).
   required_version = "~> 1.13.0"

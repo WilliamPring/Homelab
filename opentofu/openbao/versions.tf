@@ -1,4 +1,4 @@
-# OpenBao's configuration (not its secrets). Docs: docs/platform/opentofu-openbao.md
+# OpenBao's configuration (not its secrets). Docs: opentofu/openbao/README.md
 terraform {
   required_version = "~> 1.13.0"
 

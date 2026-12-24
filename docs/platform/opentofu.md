@@ -1,8 +1,8 @@
-# OpenTofu (Cloudflare as code)
+# OpenTofu (the modules, and the Cloudflare one in full)
 
 `opentofu/cloudflare/` describes part of the Cloudflare account, and OpenTofu makes Cloudflare match it. OpenTofu is the open-source fork of Terraform: same language, same providers, `tofu` instead of `terraform`.
 
-One owner per thing: **Ansible** = inside the nodes, **Argo CD** = the apps, **OpenTofu** = systems outside the cluster that have an API (Cloudflare first). Whatever is in `opentofu/` is changed only through it. A dashboard edit to one of those things is drift, and the next `apply` undoes it.
+One owner per thing: **Ansible** = inside the nodes, **Argo CD** = the apps, **OpenTofu** = systems outside the cluster that have an API (Cloudflare, OpenBao's config, Proxmox guests). Whatever is in `opentofu/` is changed only through it. A dashboard edit to one of those things is drift, and the next `apply` undoes it.
 
 ## Modules
 One root module per system, each its own folder under `opentofu/`, with its own state (`<module>/terraform.tfstate` in the
@@ -13,7 +13,7 @@ credentials never loads another's.
 |---|---|---|
 | `opentofu/cloudflare/` | DNS, tunnel, Access apps | this page |
 | `opentofu/openbao/` | Mounts, policies, auth backends | [`opentofu/openbao/README.md`](../../opentofu/openbao/README.md) |
-| `opentofu/proxmox/` | Templates, VMs, LXCs | [`opentofu/proxmox/README.md`](../../opentofu/proxmox/README.md) |
+| `opentofu/proxmox/` | VMs and LXCs (none adopted yet) | [`opentofu/proxmox/README.md`](../../opentofu/proxmox/README.md) |
 
 Every module uses the same commands, picked with `MOD` (default `cloudflare`):
 ```bash
