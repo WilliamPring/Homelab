@@ -6,7 +6,7 @@
 #
 # ⚠️ Indexer searches leave from the cluster's normal egress (your home IP), NOT through Mullvad. Only
 #    qBittorrent's peer traffic is VPN-only. That is the usual setup: a search is an HTTPS API call.
-#    If a tracker needs Cloudflare solved, that is FlareSolverr, not added here.
+#    If a tracker needs Cloudflare solved, that is FlareSolverr (kubernetes/apps/media/flaresolverr).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
