@@ -20,7 +20,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 
 ## Apps (each app directory has a README.md)
 - Media: `kubernetes/apps/media/immich/`, `kubernetes/apps/media/kavita/`, `kubernetes/apps/media/calibre/`, `kubernetes/apps/media/suwayomi/`, `kubernetes/apps/media/navidrome/`, `kubernetes/apps/media/qbittorrent/`, `kubernetes/apps/media/jellyfin/`, `kubernetes/apps/media/seerr/`
-- *arr stack: `apps/arr-stack.md` (Prowlarr, Sonarr, Radarr, Bazarr workflow)
+- *arr stack: `apps/arr-stack.md` (Prowlarr, Sonarr, Radarr, Lidarr, Bazarr workflow)
 - Tools: `kubernetes/apps/apps/searxng/`, `kubernetes/apps/apps/degoog/`, `kubernetes/apps/apps/karakeep/`, `kubernetes/apps/apps/actual/`, `kubernetes/apps/apps/wealthfolio/`, `kubernetes/apps/apps/homepage/`
 - Monitoring: `kubernetes/apps/monitoring/gatus/`, `kubernetes/apps/monitoring/bark/`, `kubernetes/apps/monitoring/kube-prometheus-stack/` (Prometheus, Loki, Alloy, Alertmanager)
 - Kindle/KOReader setup: `runbooks/kindle-koreader.md`
