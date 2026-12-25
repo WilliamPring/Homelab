@@ -1,0 +1,49 @@
+# FlareSolverr — solves Cloudflare challenges for Prowlarr's indexers with a headless Chromium.
+# Prowlarr → Settings → Indexers → + → FlareSolverr, tag it, and give the same tag to any indexer
+# that sits behind Cloudflare (docs/apps/arr-stack.md → FlareSolverr).
+#
+# ⚠️ No auth at all: anyone who can reach :8191 can make it browse anywhere. So ClusterIP only —
+#    no Ingress, no NodePort, never behind the Cloudflare tunnel.
+# Stateless: nothing to back up, no volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flaresolverr
+  namespace: media
+  labels:
+    app: flaresolverr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flaresolverr
+  template:
+    metadata:
+      labels:
+        app: flaresolverr
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: flaresolverr
+          image: ghcr.io/flaresolverr/flaresolverr:v3.5.2   # pinned — Renovate PRs bumps
+          env:
+            - name: TZ
+              value: "America/Vancouver"
+            - name: LOG_LEVEL
+              value: "info"
+          ports:
+            - name: http
+              containerPort: 8191
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            # Chromium: idle is small, each solve spikes a few hundred MB.
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 1Gi }

@@ -33,7 +33,7 @@ Argo CD  →  deploys the apps from this git repo    (declarative; shows the dif
 | | **Navidrome** | music streaming (Subsonic apps on iOS) | `music` |
 | | **qBittorrent** + Gluetun | torrents, through Mullvad | `qbittorrent` |
 | | **Jellyfin** · **Seerr** | movies & TV streaming · requests | `jellyfin` · `requests` |
-| | **Sonarr** · **Radarr** · **Lidarr** · **Prowlarr** · **Bazarr** | TV · movies · music · indexers · subtitles (hardlinked imports) | `sonarr` · `radarr` · `lidarr` · `prowlarr` · `bazarr` |
+| | **Sonarr** · **Radarr** · **Lidarr** · **Prowlarr** · **Bazarr** · FlareSolverr | TV · movies · music · indexers · subtitles (hardlinked imports) · Cloudflare solver (internal only) | `sonarr` · `radarr` · `lidarr` · `prowlarr` · `bazarr` |
 | `apps` | **SearXNG** · **degoog** | private metasearch · search aggregator | `private` · `search` |
 | | **Karakeep** | bookmarks with archived copies | `karakeep` |
 | | **Actual** | envelope budgeting | `actual` |

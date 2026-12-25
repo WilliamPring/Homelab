@@ -143,6 +143,12 @@ data:
         interval: 1m
         conditions: ["[STATUS] == 200"]
         alerts: [{ type: custom }]
+      - name: FlareSolverr
+        group: apps
+        url: "http://flaresolverr.media.svc.cluster.local:8191/health"
+        interval: 1m
+        conditions: ["[STATUS] == 200"]
+        alerts: [{ type: custom }]
       - name: Bazarr
         group: apps
         url: "http://bazarr.media.svc.cluster.local:6767/api/system/ping"

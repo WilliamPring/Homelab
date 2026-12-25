@@ -9,6 +9,7 @@ Automated movies, TV, and music. Seerr requests → Sonarr/Radarr/Lidarr find vi
 | Radarr | `radarr.williampring.ca` | 7878 | `radarr` + `radarr_log` | `tank/media` → `/data` |
 | Lidarr | `lidarr.williampring.ca` | 8686 | `lidarr` + `lidarr_log` | `tank/media` → `/data` |
 | Bazarr | `bazarr.williampring.ca` | 6767 | `bazarr` | `tank/media/library` → `/data/library` |
+| FlareSolverr | none (ClusterIP only) | 8191 | none | none |
 
 **Runs as:** `arr` (2103:3001), UMASK 002
 **Secrets:** OpenBao `homelab/{sonarr,radarr,lidarr,prowlarr}` → `API_KEY`, `POSTGRES_PASSWORD`; `homelab/bazarr` → `POSTGRES_PASSWORD`
@@ -46,3 +47,11 @@ In-cluster URLs: `http://<app>.media.svc.cluster.local:<port>`
 3. Prowlarr → Settings → Apps: add Sonarr/Radarr/Lidarr, then add indexers (pushes to all)
 4. Bazarr → Settings → Sonarr/Radarr: same addresses and keys
 5. Connect Seerr and Jellyfin separately
+
+## FlareSolverr
+Solves Cloudflare challenges for indexers that need it. Stateless, no secret, no storage.
+**Never exposed** (no Ingress, no NodePort, not on the Cloudflare tunnel): it has no auth and will fetch any URL for whoever asks.
+
+1. Sync `flaresolverr` (manual sync, like the rest of the stack).
+2. Prowlarr → Settings → Indexers → + → FlareSolverr: host `http://flaresolverr.media.svc.cluster.local:8191/`, tag `flaresolverr`.
+3. Give that tag only to indexers that fail with a Cloudflare error. Untagged indexers never use it.
