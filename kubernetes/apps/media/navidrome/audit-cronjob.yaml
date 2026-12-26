@@ -1,0 +1,72 @@
+# navidrome-audit — a READ-ONLY weekly report of the music library's metadata (audit.py explains the
+# checks). It talks to Navidrome's Subsonic API as the non-admin user `audit`; it mounts no music
+# and writes nothing. Report → its log (Grafana → App logs, app=navidrome-audit); a one-line
+# summary → Bark (group "audit", silent).
+#
+# Run it now:  kubectl -n media create job --from=cronjob/navidrome-audit audit-now
+#              kubectl -n media logs -f job/audit-now
+#
+# Bark device key: inline placeholder, the same testing stance as Gatus / bark-relay / Argo
+# (CLAUDE.md). Left as REPLACE_ME, the audit just skips the push.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: navidrome-audit
+  namespace: media
+  labels:
+    app: navidrome-audit
+spec:
+  schedule: "0 6 * * 0"              # Sundays 06:00, after the hourly scan has settled
+  timeZone: America/Vancouver
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800    # a few thousand albums take minutes; this is the hang guard
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: navidrome-audit
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534          # nobody: it touches no files
+            runAsGroup: 65534
+          containers:
+            - name: audit
+              image: python:3.15.3-alpine3.24   # pinned — stdlib only, no pip install (same as bark-relay)
+              command: ["python", "/app/audit.py"]
+              env:
+                - name: PYTHONUNBUFFERED
+                  value: "1"
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: ND_URL
+                  value: "http://navidrome.media.svc.cluster.local:4533"
+                - name: ND_USER
+                  value: "audit"
+                - name: ND_PASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: navidrome-secret, key: AUDIT_PASSWORD }
+                - name: BARK_DEVICE_KEY        # Bark iOS app → server → device key. Inline for now.
+                  value: "REPLACE_ME_DEVICE_KEY"
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 128Mi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: ["ALL"] }
+              volumeMounts:
+                - name: app
+                  mountPath: /app
+                  readOnly: true
+          volumes:
+            - name: app
+              configMap:
+                name: navidrome-audit   # kustomize appends the content hash → new code = new Jobs use it

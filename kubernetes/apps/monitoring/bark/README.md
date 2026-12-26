@@ -12,6 +12,7 @@ iOS push notifications via Apple APNs. Only alert channel (Gatus, Argo, Alertman
 - `kubernetes/apps/monitoring/kube-prometheus-stack/bark-relay.yaml` → `BARK_DEVICE_KEY`
 - Proxmox → Datacenter → Notifications → webhook secret `device_key` (not in git)
 - Proxmox `/root/.bark-key` (not in git)
+- `kubernetes/apps/media/navidrome/audit-cronjob.yaml` → `BARK_DEVICE_KEY` (weekly music audit summary)
 
 ## Test push
 ```bash

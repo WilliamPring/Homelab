@@ -1,10 +1,22 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# No externalsecret.yaml: Navidrome has no secret in config. The first visitor creates the admin
-# account in the browser (docs/apps/navidrome.md → Setup), so open it yourself right after the Sync.
+# Navidrome itself reads no secret: the first visitor creates the admin account in the browser
+# (README.md → Setup), so open it yourself right after the first Sync. The one secret here is for
+# the weekly metadata audit (README.md → Metadata audit).
 resources:
   - storage.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+  - externalsecret.yaml   # navidrome-secret ← OpenBao homelab/navidrome (AUDIT_PASSWORD), audit only
+  - audit-cronjob.yaml    # weekly READ-ONLY metadata report
+
+configMapGenerator:
+  - name: navidrome-audit
+    namespace: media
+    files:
+      - audit.py
+    options:
+      labels:
+        app: navidrome-audit
