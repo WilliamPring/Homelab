@@ -25,12 +25,13 @@
         label: City
         format: text
 
-# The NFS server (192.168.68.50, every app's precious data): used / free space of its data disk,
-# measured on the /data/media export (/data itself is not exported) through a read-only
-# mount of it in the Homepage pod (deployment.yaml → nfs-data). Disk only, on purpose: `cpu` / `memory` here would be the k3s NODE the
-# pod runs on, not the NFS box.
+# TrueNAS (192.168.68.106, pool `tank`): used / free space, measured on the tank/media share
+# through a read-only mount of it in the Homepage pod (deployment.yaml → nfs-data). statfs on an
+# NFS mount reports the POOL's free space (datasets share it), so this is the whole pool's
+# headroom, not just media. Disk only, on purpose: `cpu` / `memory` here would be the k3s NODE the
+# pod runs on, not the NAS.
 - resources:
-    label: NFS · 192.168.68.50
+    label: TrueNAS · tank
     disk: /mnt/nfs
     expanded: true             # show used AND total, not just a bar
 

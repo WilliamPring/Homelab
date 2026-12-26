@@ -360,7 +360,14 @@ data:
         interval: 1m
         conditions: ["[CONNECTED] == true"]
         alerts: [{ type: custom }]
-      - name: NFS file server
+      - name: TrueNAS NFS
+        group: infra
+        url: "tcp://192.168.68.106:2049"
+        interval: 1m
+        conditions: ["[CONNECTED] == true"]
+        alerts: [{ type: custom }]
+      # Old file server, being retired: delete once nothing mounts 192.168.68.50.
+      - name: Legacy NFS
         group: infra
         url: "tcp://192.168.68.50:2049"
         interval: 1m

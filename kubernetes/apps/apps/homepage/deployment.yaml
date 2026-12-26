@@ -112,7 +112,7 @@ spec:
               subPath: custom.css
 
             # The NFS share, read-only, ONLY so the `resources` widget can show its used / free
-            # space (statfs). Homepage never reads the files. See widgets.yaml → "NFS".
+            # space (statfs). Homepage never reads the files. See widgets.yaml → "TrueNAS".
             - name: nfs-data
               mountPath: /mnt/nfs
               readOnly: true
@@ -134,8 +134,8 @@ spec:
         # it is only measured. readOnly here AND on the mount above.
         - name: nfs-data
           nfs:
-            server: "192.168.68.50"
-            # /data itself is NOT exported (showmount -e lists only folders under it), so
-            # mount one export. They share one disk, so any of them reports the same space.
-            path: /data/media
+            server: "192.168.68.106"          # TrueNAS
+            # The same share every media app mounts (its NFS share already allows both nodes).
+            # Datasets in a pool share its free space, so this one reports the pool's headroom.
+            path: /mnt/tank/media
             readOnly: true

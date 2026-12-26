@@ -89,7 +89,7 @@ New to it? Onboard a throwaway app with the guided lab: [`docs/learn/onboarding-
 |---|---|---|
 | k3s master — `k3s-master-01` | `192.168.68.63` | Argo/Traefik entry; any NodePort also answers here |
 | k3s worker (32GB) — `k3s-worker-01` | `192.168.68.62` | Immich, Suwayomi, qBittorrent, Jellyfin are pinned here |
-| file server (NFS `/data`) | `192.168.68.50` | being retired: Actual, Karakeep, Homepage's disk tile |
+| file server (NFS `/data`) | `192.168.68.50` | being retired: Actual, Karakeep |
 | TrueNAS (NFS) | `192.168.68.106` | `tank/photos` (Immich) · `tank/media` (library, music, torrents) |
 | Postgres LXC | `192.168.68.7` | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr (old Ghostfolio, RomM, Vaultwarden databases kept as backups) |
 | Valkey / Redis | `192.168.68.103` | Immich, degoog |
