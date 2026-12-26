@@ -207,12 +207,20 @@
               query: (time() - max(node_boot_time_seconds * on(instance) group_left(nodename) node_uname_info{nodename="k3s-worker-01"})) / 86400
               format: { type: number, suffix: " d", options: { maximumFractionDigits: 1 } }
 
-    - NFS · 192.168.68.50:
-        # Can the cluster reach it? `ping` = ICMP from the Homepage pod (the dot on the
-        # tile). Gatus checks the real thing: TCP to the NFS port 2049 every minute, and
-        # alerts Bark when it fails. The link opens that Gatus endpoint's history.
-        href: https://status.williampring.ca/endpoints/infra_nfs-file-server
-        description: File server for every app's data (Gatus checks NFS port 2049)
+    # Can the cluster reach them? `ping` = ICMP from the Homepage pod (the dot on the tile).
+    # Gatus checks the real thing: TCP to the NFS port 2049 every minute, and alerts Bark when
+    # it fails. Each link opens that Gatus endpoint's history.
+    - TrueNAS · 192.168.68.106:
+        href: https://status.williampring.ca/endpoints/infra_truenas-nfs
+        description: NAS for Immich, media, music and books (Gatus checks NFS port 2049)
+        icon: truenas.png
+        ping: 192.168.68.106
+
+    # Being retired: only the apps not yet moved to TrueNAS still use it. Delete this tile
+    # and its Gatus endpoint once nothing mounts 192.168.68.50 (grep the repo for it).
+    - Old NFS · 192.168.68.50:
+        href: https://status.williampring.ca/endpoints/infra_legacy-nfs
+        description: Old file server, being retired (Actual, Karakeep)
         icon: mdi-nas
         ping: 192.168.68.50
 
