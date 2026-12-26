@@ -25,7 +25,7 @@
 # is bursty, so this is left for the scheduler to place. If archiving turns out to be slow, that is
 # the first knob to revisit.
 #
-#   data → NFS /data/karakeep · search index → local-path
+#   data → NFS TrueNAS tank/data/karakeep · search index → local-path
 #   docs: https://docs.karakeep.com/ · docs/apps/karakeep.md
 apiVersion: apps/v1
 kind: Deployment
@@ -47,14 +47,16 @@ spec:
         app: karakeep
     spec:
       securityContext:
-        fsGroup: 1000         # makes the local-path index volume group-writable for every container
+        fsGroup: 2203         # makes the local-path index volume group-writable for every container
       containers:
         # ── 1. the app itself ────────────────────────────────────────────────────────────────────
         - name: karakeep
           image: ghcr.io/karakeep-app/karakeep:0.34.1       # pinned — Renovate PRs bumps
           securityContext:
-            runAsUser: 1000   # /data is NFS: the uid has to match the export's owner, not just the gid
-            runAsGroup: 1000
+            # /data is NFS: the uid has to match the dataset's owner, not just the gid.
+            # TrueNAS user `karakeep` 2203, own group 2203 (per-app ids, 2000-range; see README).
+            runAsUser: 2203
+            runAsGroup: 2203
           env:
             - name: TZ
               value: "America/Vancouver"
