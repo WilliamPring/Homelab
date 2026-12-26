@@ -5,11 +5,18 @@
 # and WHERE. No per-app annotations needed: `subscriptions:` below subscribes EVERY
 # Application in the argocd namespace.
 #
-#   Trigger             When                                                          Bark level
-#   on-out-of-sync      git moved (Renovate merge / your push) → waiting for your Sync click   active
-#   on-deployed         a Sync finished and the app is Healthy                                 active
-#   on-sync-failed      a Sync errored (bad manifest, missing secret, bad chart values…) timeSensitive
-#   on-health-degraded  pods crash-looping / probes failing                            timeSensitive
+#   Trigger                  When                                                       Bark level
+#   on-out-of-sync           git moved and the app is MANUAL → waiting for your Sync click     active
+#                            (auto-sync apps skip this: they deploy on their own, and
+#                            on-deployed already tells you — no "waiting" push seconds before)
+#   on-deployed              a Sync finished and the app is Healthy                            active
+#   on-sync-failed           a Sync errored (bad manifest, missing secret, bad chart values…) timeSensitive
+#   on-health-degraded       pods crash-looping / probes failing                         timeSensitive
+#   on-sync-status-unknown   Argo can't even render/compare it (kustomize/helm error,    timeSensitive
+#                            repo unreachable) — no Sync button will help until fixed
+#
+# Every push: group "argocd" (Bark threads per sender: gatus · alerts · argocd · proxmox),
+# subtitle = the app's namespace, Argo's icon.
 #
 # Bark levels are NAMES, not numbers: passive (silent) · active (normal) · timeSensitive (breaks
 # through Focus for ~an hour) · critical (overrides Do Not Disturb; needs the app's permission).
@@ -51,10 +58,12 @@ data:
         body: |
           {
             "device_key": "{{.context.barkDeviceKey}}",
+            "subtitle": "Argo CD · {{.app.spec.destination.namespace}}",
             "title": "{{.app.metadata.name}}: update waiting",
             "body": "OutOfSync — a change landed in git (Renovate merge or your push). Review the diff and Sync.\nRevision: {{if .app.status.sync.revision}}{{.app.status.sync.revision | trunc 12}}{{else}}{{.app.status.sync.revisions}}{{end}}",
             "level": "active",
             "group": "argocd",
+            "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/argo-cd.png",
             "url": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}"
           }
   template.app-deployed: |
@@ -65,10 +74,12 @@ data:
         body: |
           {
             "device_key": "{{.context.barkDeviceKey}}",
+            "subtitle": "Argo CD · {{.app.spec.destination.namespace}}",
             "title": "{{.app.metadata.name}}: deployed",
             "body": "Sync succeeded and the app is Healthy.\nRevision: {{if .app.status.operationState.syncResult.revision}}{{.app.status.operationState.syncResult.revision | trunc 12}}{{else}}{{.app.status.operationState.syncResult.revisions}}{{end}}",
             "level": "active",
             "group": "argocd",
+            "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/argo-cd.png",
             "url": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}"
           }
   template.app-sync-failed: |
@@ -79,10 +90,12 @@ data:
         body: |
           {
             "device_key": "{{.context.barkDeviceKey}}",
+            "subtitle": "Argo CD · {{.app.spec.destination.namespace}}",
             "title": "{{.app.metadata.name}}: SYNC FAILED",
             "body": "Phase: {{.app.status.operationState.phase}}. Open Argo for the error (bad manifest, missing OpenBao key, image pull…).",
             "level": "timeSensitive",
             "group": "argocd",
+            "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/argo-cd.png",
             "url": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}?operation=true"
           }
   template.app-health-degraded: |
@@ -93,10 +106,29 @@ data:
         body: |
           {
             "device_key": "{{.context.barkDeviceKey}}",
+            "subtitle": "Argo CD · {{.app.spec.destination.namespace}}",
             "title": "{{.app.metadata.name}}: DEGRADED",
             "body": "Health is {{.app.status.health.status}} — pods crash-looping or probes failing. Check the pod logs.",
             "level": "timeSensitive",
             "group": "argocd",
+            "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/argo-cd.png",
+            "url": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}"
+          }
+
+  template.app-sync-status-unknown: |
+    webhook:
+      bark:
+        method: POST
+        path: /push
+        body: |
+          {
+            "device_key": "{{.context.barkDeviceKey}}",
+            "subtitle": "Argo CD · {{.app.spec.destination.namespace}}",
+            "title": "{{.app.metadata.name}}: CAN'T RENDER",
+            "body": "Sync status Unknown: Argo cannot build or compare the manifests (kustomize/helm error, bad values, repo unreachable). The app's Conditions show the error.",
+            "level": "timeSensitive",
+            "group": "argocd",
+            "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/argo-cd.png",
             "url": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}"
           }
 
@@ -104,11 +136,13 @@ data:
   # NOTE on oncePer: single-source apps fill status.sync.revision; MULTI-source apps (immich,
   # cert-manager = chart + values repo) leave it empty and fill status.sync.revisions[].
   # Each trigger has one entry per shape so neither kind fires only once forever.
+  # `syncPolicy?.automated == nil` = a MANUAL app. Generated apps always carry a syncPolicy
+  # (syncOptions), and the allow-list sets `automated: {}` — an empty map, which is not nil.
   trigger.on-out-of-sync: |
-    - when: app.status.sync.status == 'OutOfSync' and app.status.sync.revision != ''
+    - when: app.status.sync.status == 'OutOfSync' and app.spec.syncPolicy?.automated == nil and app.status.sync.revision != ''
       oncePer: app.status.sync.revision
       send: [app-out-of-sync]
-    - when: app.status.sync.status == 'OutOfSync' and app.status.sync.revision == '' and len(app.status.sync.revisions) > 0
+    - when: app.status.sync.status == 'OutOfSync' and app.spec.syncPolicy?.automated == nil and app.status.sync.revision == '' and len(app.status.sync.revisions) > 0
       oncePer: join(app.status.sync.revisions, '+')
       send: [app-out-of-sync]
   trigger.on-deployed: |
@@ -126,6 +160,9 @@ data:
     - when: app.status.health.status == 'Degraded'
       oncePer: app.status.health.status
       send: [app-health-degraded]
+  trigger.on-sync-status-unknown: |
+    - when: app.status.sync.status == 'Unknown'
+      send: [app-sync-status-unknown]
 
   # ── who: every Application, no annotations needed ───────────────────────────────────────
   subscriptions: |
@@ -136,3 +173,4 @@ data:
         - on-deployed
         - on-sync-failed
         - on-health-degraded
+        - on-sync-status-unknown

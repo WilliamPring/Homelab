@@ -28,3 +28,12 @@ cainjector:
 # public resolvers for that check only.
 # dns01RecursiveNameservers: "1.1.1.1:53,9.9.9.9:53"
 # dns01RecursiveNameserversOnly: true
+
+# Metrics → Prometheus (kube-prometheus-stack picks up ServiceMonitors from every namespace).
+# Feeds the CertificateExpiringSoon / CertificateNotReady alerts (monitoring/kube-prometheus-stack/rules.yaml)
+# and the cert panel on Grafana's Homelab overview. Needs the ServiceMonitor CRD, which
+# kube-prometheus-stack installs, so sync that first.
+prometheus:
+  enabled: true
+  servicemonitor:
+    enabled: true

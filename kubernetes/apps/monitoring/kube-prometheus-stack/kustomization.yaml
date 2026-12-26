@@ -13,7 +13,7 @@ kind: Kustomization
 helmCharts:
   - name: kube-prometheus-stack
     repo: https://prometheus-community.github.io/helm-charts
-    version: 96.7.0
+    version: 96.9.5
     releaseName: kube-prometheus-stack   # object names: kube-prometheus-stack-{grafana,prometheus,alertmanager,operator}
     namespace: monitoring
     valuesFile: values.yaml
@@ -23,8 +23,10 @@ resources:
   - rules.yaml           # homelab alert rules on top of the chart's defaults (OOMKilled, restart loops)
   - bark-relay.yaml      # Alertmanager webhook → Bark's /push format (Deployment + Service)
   - externalsecret.yaml  # kube-prometheus-stack-secret ← OpenBao homelab/grafana
+  - servicemonitors-argocd.yaml   # Argo CD's metrics (installed by hand, so scraped from here)
 
-# The relay's code and the "App logs" + "Homelab apps" dashboards as ConfigMaps. Generated names carry a content
+# The relay's code and the homelab dashboards as ConfigMaps (Overview = Grafana's home page, Homelab apps,
+# Uptime, App logs). Generated names carry a content
 # hash: edit the file, Sync, and the relay pod restarts with the new code (no manual bump).
 configMapGenerator:
   - name: bark-relay
@@ -48,6 +50,25 @@ configMapGenerator:
       # CPU / RAM / restarts / network / disk per app + the OpenBao secret sync. To change it, edit
       # the panels in Grafana, then "Export → JSON" over this file (git wins at the next Sync).
       - apps.json=dashboard-apps.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+  - name: grafana-dashboard-overview
+    namespace: monitoring
+    files:
+      # Grafana's HOME page (values.yaml → grafana.ini dashboards.default_home_dashboard_path points at
+      # /tmp/dashboards/overview.json, so keep this key name). Down / firing / out of sync / expiring.
+      - overview.json=dashboard-overview.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+  - name: grafana-dashboard-uptime
+    namespace: monitoring
+    files:
+      # Gatus's checks as history (gatus/servicemonitor.yaml): up/down timeline, uptime %, response time.
+      - uptime.json=dashboard-uptime.json
     options:
       disableNameSuffixHash: true
       labels:

@@ -1,0 +1,19 @@
+# Gatus → Prometheus. `metrics: true` in configmap.yaml serves /metrics on the web port; this tells
+# Prometheus to scrape it. Feeds Grafana → "Uptime" (kube-prometheus-stack/dashboard-uptime.json).
+# Gatus still pages Bark itself; Prometheus has no Gatus alert rules, so one outage = one push.
+# Needs the ServiceMonitor CRD from kube-prometheus-stack (synced before this).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: gatus
+  namespace: monitoring
+  labels:
+    app: gatus
+spec:
+  selector:
+    matchLabels:
+      app: gatus
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 60s
