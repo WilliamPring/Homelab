@@ -43,3 +43,18 @@ A one-line summary goes to Bark (group `audit`, silent) once the inline device k
 
 What it can't tell you: whether a tag is *correct*. For that, compare against MusicBrainz in Lidarr
 (artist → Preview Retag).
+
+## Dry run on the files themselves (`scripts/music-audit.py`)
+The same checks, read straight from the files, plus two things Navidrome can't see: tracks of several albums
+loose in one folder (Lidarr with Rename Tracks off), and hardlinked files (still seeding, so a fixer must skip
+them). For each album it prints the problems and what a fixer WOULD change; it never writes anything.
+
+Run it from any machine that has the music share mounted (needs Python 3.10+):
+```bash
+uv run scripts/music-audit.py /mnt/media/music/*          # uv fetches mutagen for this run
+# without uv:
+python3 -m venv /tmp/ma && /tmp/ma/bin/pip install mutagen==1.48.1
+/tmp/ma/bin/python scripts/music-audit.py /mnt/media/music/*
+```
+`--files` lists each problem album's files; `--json` for machine output. On TrueNAS itself the folder is
+`/mnt/tank/media/music` (or `library/music` after the path fix).
