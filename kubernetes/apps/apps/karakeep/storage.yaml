@@ -1,6 +1,6 @@
 # Karakeep storage — two volumes, deliberately on different classes.
 #
-#   data  → NFS /data/karakeep   PRECIOUS. The SQLite DB (your bookmarks, tags, lists, highlights)
+#   data  → NFS TrueNAS tank/data/karakeep   PRECIOUS. The SQLite DB (your bookmarks, tags, lists, highlights)
 #                                 AND the archived copies of every page you saved. Once the original
 #                                 site goes down, this is the only copy that exists. Hence NFS.
 #   meili → local-path PVC        REBUILDABLE. Meilisearch's full-text index. It is derived entirely
@@ -9,8 +9,12 @@
 #
 # That split is the whole "precious vs rebuildable" rule from CLAUDE.md in one file.
 #
-# ⚠️ PREREQ on the file server (192.168.68.50), once:
-#    mkdir -p /data/karakeep && chown -R 1000:1000 /data/karakeep && chmod -R 775 /data/karakeep
+# ⚠️ PREREQ on TrueNAS (192.168.68.106), once: dataset tank/data/karakeep owned by `karakeep`
+#    2203:2203, mode 750, NFS share allowed for both k3s nodes. Steps + the move from the old
+#    server (.50:/data/karakeep): kubernetes/apps/apps/karakeep/README.md → "Move to TrueNAS".
+#
+# ⚠️ A PV's nfs block is IMMUTABLE. Changing server/path means deleting the PVC + PV and letting
+#    Argo recreate them. Retain keeps the data on the server either way.
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -25,8 +29,8 @@ spec:
   persistentVolumeReclaimPolicy: Retain      # deleting the claim never deletes the archive
   storageClassName: ""
   nfs:
-    server: "192.168.68.50"
-    path: /data/karakeep
+    server: "192.168.68.106"          # TrueNAS (moved from 192.168.68.50:/data/karakeep, Dec 2026)
+    path: /mnt/tank/data/karakeep     # dataset tank/data/karakeep
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
