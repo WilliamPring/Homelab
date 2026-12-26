@@ -24,8 +24,13 @@ Two paths:
 - PR missing? Check the "Renovate Dependency Dashboard" issue on GitHub.
 
 ## Argo → Bark (`kubernetes/bootstrap/argocd/argocd-notifications-cm.yaml`)
-Every app is subscribed. Triggers: `on-out-of-sync` (update waiting), `on-deployed`, `on-sync-failed`, `on-health-degraded`.
-Tapping a push opens `https://deploy.williampring.ca` (Cloudflare Access code once per session, then Argo).
+Every app is subscribed. Triggers:
+- `on-out-of-sync`: update waiting. **Manual apps only**: an auto-sync app deploys by itself, and `on-deployed` says so.
+- `on-deployed`, `on-sync-failed`, `on-health-degraded`.
+- `on-sync-status-unknown`: Argo can't render or compare the app (kustomize/helm error, repo unreachable).
+
+Pushes go to Bark group `argocd` with the app's namespace as subtitle. Tapping one opens `https://deploy.williampring.ca`
+(Cloudflare Access code once per session, then Argo).
 
 After changing the ConfigMap:
 ```bash
@@ -41,8 +46,10 @@ Nothing arrives? `kubectl -n argocd logs deploy/argocd-notifications-controller`
 
 ## Other senders
 - Gatus: outages (`kubernetes/apps/monitoring/gatus/README.md`).
-- Alertmanager: pod alerts via `bark-relay` (`kubernetes/apps/monitoring/kube-prometheus-stack/README.md`).
+- Alertmanager: pod, secret and cert alerts via `bark-relay` (`kubernetes/apps/monitoring/kube-prometheus-stack/README.md`).
 - Bark is the only channel. If Bark is down, nothing can tell you.
+- Which sender uses which Bark group and level: `kubernetes/apps/monitoring/bark/README.md` → "Who sends what".
+- Grafana → Homelab overview → "Failed pushes 24h" counts Alertmanager and Argo deliveries that Bark refused.
 
 ## Proxmox → Bark
 Catches things below the cluster. Datacenter → Notifications → Add → Webhook:
@@ -51,7 +58,8 @@ Catches things below the cluster. Datacenter → Notifications → Add → Webho
 - Body:
   ```json
   {"device_key": "{{ secrets.device_key }}", "title": "Proxmox: {{ escape title }}",
-   "body": "{{ escape message }}", "level": "active", "group": "proxmox"}
+   "body": "{{ escape message }}", "level": "active", "group": "proxmox",
+   "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/proxmox.png"}
   ```
 Make a second target with `"level": "timeSensitive"`, and route warning/error to it with a matcher.
 Test it: `pvesh create /cluster/notifications/endpoints/webhook/bark-proxmox/test`.

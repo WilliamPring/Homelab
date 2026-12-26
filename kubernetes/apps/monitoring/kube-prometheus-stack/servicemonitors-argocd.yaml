@@ -1,0 +1,77 @@
+# Argo CD metrics → Prometheus. Argo is installed by hand from bootstrap/argocd/ (not by Argo), so its
+# ServiceMonitors live HERE, in monitoring, and reach into the argocd namespace.
+#
+#   argocd-metrics                            application-controller: argocd_app_info (sync + health per app)
+#   argocd-server-metrics                     API server
+#   argocd-repo-server                        manifest renders (kustomize/helm): argocd_git_request_*
+#   argocd-notifications-controller-metrics   Bark pushes: argocd_notifications_deliveries_total
+#
+# Service names, labels and port names are upstream's install.yaml; its NetworkPolicies already let
+# any namespace reach the metrics ports. Used by Grafana → Homelab overview.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: argocd-application-controller
+  namespace: monitoring
+  labels:
+    app: argocd-metrics
+spec:
+  namespaceSelector:
+    matchNames: [argocd]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-metrics
+  endpoints:
+    - port: metrics
+      interval: 60s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: argocd-server
+  namespace: monitoring
+  labels:
+    app: argocd-metrics
+spec:
+  namespaceSelector:
+    matchNames: [argocd]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-server-metrics
+  endpoints:
+    - port: metrics
+      interval: 60s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: argocd-repo-server
+  namespace: monitoring
+  labels:
+    app: argocd-metrics
+spec:
+  namespaceSelector:
+    matchNames: [argocd]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-repo-server
+  endpoints:
+    - port: metrics
+      interval: 60s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: argocd-notifications-controller
+  namespace: monitoring
+  labels:
+    app: argocd-metrics
+spec:
+  namespaceSelector:
+    matchNames: [argocd]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-notifications-controller-metrics
+  endpoints:
+    - port: metrics
+      interval: 60s

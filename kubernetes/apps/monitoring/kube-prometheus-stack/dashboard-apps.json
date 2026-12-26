@@ -15,6 +15,18 @@
   "refresh": "1m",
   "links": [
     {
+      "title": "Overview",
+      "type": "link",
+      "url": "/d/homelab-overview",
+      "icon": "dashboard"
+    },
+    {
+      "title": "Uptime",
+      "type": "link",
+      "url": "/d/homelab-uptime",
+      "icon": "dashboard"
+    },
+    {
       "title": "App logs",
       "type": "link",
       "url": "/d/homelab-app-logs",
