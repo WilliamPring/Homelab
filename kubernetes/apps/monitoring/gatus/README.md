@@ -8,6 +8,18 @@ Uptime checks. Pages via Bark after 3 failures. All checks in `configmap.yaml` (
 
 ## Add check
 Add in-cluster URL to `apps` group, hostname to `edge` group in `configmap.yaml`.
+Every app with an Ingress has both. The *arrs' `/ping` (Bazarr: `/api/system/ping`) answer without a login.
+
+## Push format (Bark)
+- Title `🔴 DOWN <check>` / `🟢 UP <check>`, subtitle `Gatus · <group>`.
+- Body: the conditions with ❌/✅ and the error (e.g. `connection refused`), empty on a resolve.
+- Bark group `gatus`, Gatus icon, tap opens `https://status.williampring.ca`.
+- Level is `timeSensitive` for both: the custom provider can only vary `[ALERT_TRIGGERED_OR_RESOLVED]`.
+
+## Metrics
+`metrics: true` serves `/metrics`; `servicemonitor.yaml` has Prometheus scrape it. Grafana → **Uptime** shows the
+history (timeline, uptime %, response times, cert days left), and the Overview counts failing checks.
+Prometheus has no rules on these on purpose: Gatus already pages, so one outage stays one push.
 
 ## After config change
 ```bash

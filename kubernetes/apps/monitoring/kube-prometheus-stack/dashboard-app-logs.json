@@ -8,6 +8,11 @@
   "schemaVersion": 39,
   "time": { "from": "now-6h", "to": "now" },
   "refresh": "30s",
+  "links": [
+    { "title": "Overview", "type": "link", "url": "/d/homelab-overview", "icon": "dashboard" },
+    { "title": "Uptime", "type": "link", "url": "/d/homelab-uptime", "icon": "dashboard" },
+    { "title": "Homelab apps", "type": "link", "url": "/d/homelab-apps", "icon": "dashboard" }
+  ],
   "templating": {
     "list": [
       {

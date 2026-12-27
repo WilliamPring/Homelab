@@ -6,6 +6,16 @@ iOS push notifications via Apple APNs. Only alert channel (Gatus, Argo, Alertman
 
 **Device keys:** Inline in manifests (see below). Reinstalling Bark app generates new key — update everywhere.
 
+## Who sends what
+Bark threads pushes by `group`, one per sender, each with its own icon:
+
+| group | Sender | Sends | Level |
+|---|---|---|---|
+| `gatus` | Gatus | a check failed 3× / recovered 2× | timeSensitive |
+| `alerts` | Alertmanager → bark-relay | Prometheus alerts (OOM, restarts, memory near limit, can't start, secrets, certs, node/disk defaults) | critical → timeSensitive, warning → active, resolved → passive |
+| `argocd` | Argo CD Notifications | update waiting (manual apps), deployed, sync failed, degraded, can't render | failures timeSensitive, rest active |
+| `proxmox` | Proxmox webhook | host events (`docs/platform/updates-and-notifications.md`) | active / timeSensitive |
+
 ## Device key locations
 - `kubernetes/apps/monitoring/gatus/deployment.yaml` → `BARK_DEVICE_KEY`
 - `kubernetes/bootstrap/argocd/argocd-notifications-cm.yaml` → `barkDeviceKey`

@@ -37,7 +37,7 @@ spec:
         runAsGroup: 1000
       containers:
         - name: relay
-          image: python:3.15.2-alpine3.24   # pinned — stdlib only, no pip install
+          image: python:3.15.3-alpine3.24   # pinned — stdlib only, no pip install
           command: ["python", "/app/relay.py"]
           env:
             - name: PYTHONUNBUFFERED

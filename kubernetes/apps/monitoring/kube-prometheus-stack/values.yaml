@@ -57,6 +57,28 @@ alertmanager:
         webhook_configs:
           - url: http://bark-relay.monitoring.svc.cluster.local:8080/alert
             send_resolved: true
+    # One problem → one push. A merge PATCH replaces lists, so the chart's four defaults are restated
+    # (the first four) before the homelab ones.
+    inhibit_rules:
+      - source_matchers: ['severity = critical']
+        target_matchers: ['severity =~ warning|info']
+        equal: [namespace, alertname]
+      - source_matchers: ['severity = warning']
+        target_matchers: ['severity = info']
+        equal: [namespace, alertname]
+      - source_matchers: ['alertname = InfoInhibitor']
+        target_matchers: ['severity = info']
+        equal: [namespace]
+      - target_matchers: ['alertname = InfoInhibitor']
+      # A pod that can't start (rules.yaml → ContainerCannotStart, 10 min) is also NotReady (15 min) and
+      # Waiting (1h). The specific alert says why; the generic ones only repeat it.
+      - source_matchers: ['alertname = ContainerCannotStart']
+        target_matchers: ['alertname =~ KubeContainerWaiting|KubePodNotReady']
+        equal: [namespace, pod]
+      # OOMKilled already says why it restarted; don't also send ContainerRestarting for the same pod.
+      - source_matchers: ['alertname = ContainerOOMKilled']
+        target_matchers: ['alertname = ContainerRestarting']
+        equal: [namespace, pod, container]
   alertmanagerSpec:
     nodeSelector:
       immich-node: "true"
@@ -78,7 +100,7 @@ grafana:
   image:
     registry: docker.io
     repository: grafana/grafana
-    tag: 13.4.0-distroless
+    tag: 13.4.1-distroless
   admin:
     existingSecret: kube-prometheus-stack-secret   # from OpenBao homelab/grafana (externalsecret.yaml)
     userKey: admin-user
@@ -114,6 +136,10 @@ grafana:
       check_for_plugin_updates: false
     users:
       allow_sign_up: false
+    # Land on the Homelab overview instead of Grafana's welcome page. The dashboard sidecar writes
+    # every grafana_dashboard ConfigMap key as a file in /tmp/dashboards (kustomization.yaml).
+    dashboards:
+      default_home_dashboard_path: /tmp/dashboards/overview.json
   ingress:
     enabled: true
     ingressClassName: traefik

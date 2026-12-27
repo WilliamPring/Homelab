@@ -10,6 +10,14 @@
 # What they DON'T say out loud, added here:
 #   - an OOMKill (the container just restarts; CrashLooping only fires if it keeps dying)
 #   - a container that restarts a few times and recovers — flapping you'd never see in Gatus
+#   - RAM creeping up to the limit, BEFORE the OOMKill
+#   - a bad image tag or a missing secret key after a merge (the default waits an HOUR for that,
+#     and with RollingUpdate the old pod keeps serving, so Gatus stays green)
+#   - an ExternalSecret that stopped syncing (a key missing in OpenBao freezes the WHOLE Secret)
+#   - a TLS cert that cert-manager failed to renew, before it expires
+#
+# NOT here on purpose: "is the app up?" is Gatus's job (it pages Bark itself), and Argo sync /
+# health events come from Argo Notifications. Two senders for one outage = two pushes.
 #
 # Picked up automatically: values.yaml sets ruleSelectorNilUsesHelmValues: false.
 apiVersion: monitoring.coreos.com/v1
@@ -45,3 +53,73 @@ spec:
             description: >-
               Restarting repeatedly even if it comes back each time. Logs from BEFORE the restart are in Grafana →
               App logs (Loki keeps them; kubectl logs only shows the current run).
+        - alert: ContainerMemoryNearLimit
+          # working set (what the OOM killer counts) above 90% of the limit for 15 min
+          expr: |
+            (
+              sum by (namespace, pod, container) (container_memory_working_set_bytes{container!="", image!=""})
+              / sum by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"})
+            ) > 0.9
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) at {{ $value | humanizePercentage }} of its memory limit"
+            description: >-
+              The next OOMKill is close. Raise resources.limits.memory, or check Grafana → Homelab apps →
+              "RAM % of limit" for a leak.
+        - alert: ContainerCannotStart
+          # Faster than the default KubeContainerWaiting (1h). After a Renovate automerge or a new
+          # secretKeyRef, this is the usual failure — and a RollingUpdate hides it behind the old pod.
+          expr: |
+            max by (namespace, pod, container, reason) (
+              kube_pod_container_status_waiting_reason{reason=~"ImagePullBackOff|ErrImagePull|InvalidImageName|CreateContainerConfigError|CreateContainerError"}
+            ) == 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) stuck in {{ $labels.reason }}"
+            description: >-
+              ImagePull*: the pinned tag doesn't exist or the registry refused it (check the last bump).
+              CreateContainerConfigError: a secretKeyRef points at a key the Secret doesn't have, usually
+              a key missing in OpenBao (see ExternalSecretNotSynced).
+
+    - name: homelab.secrets
+      rules:
+        - alert: ExternalSecretNotSynced
+          # ESO writes a Secret only when EVERY key it lists exists in OpenBao (CLAUDE.md).
+          expr: max by (namespace, name) (externalsecret_status_condition{condition="Ready", status="False"}) == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ExternalSecret {{ $labels.namespace }}/{{ $labels.name }} is not syncing from OpenBao"
+            description: >-
+              Its Secret is frozen at the last good copy. Usually a key listed in externalsecret.yaml is missing
+              in OpenBao homelab/<app>, or OpenBao is sealed (Gatus → OpenBao). kubectl -n {{ $labels.namespace }}
+              describe externalsecret {{ $labels.name }} shows the error.
+
+    - name: homelab.certificates
+      rules:
+        # cert-manager renews 30 days before expiry, so under 14 days left means renewal has been
+        # failing for two weeks. Metrics come from cert-manager's ServiceMonitor (cert-manager/values.yaml).
+        - alert: CertificateExpiringSoon
+          expr: (max by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time()) < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in {{ $value | humanizeDuration }}"
+            description: >-
+              cert-manager has not renewed it. kubectl -n {{ $labels.namespace }} describe certificate {{ $labels.name }},
+              then the CertificateRequest/Order it points at (DNS-01 via Cloudflare is the usual suspect).
+        - alert: CertificateNotReady
+          expr: max by (namespace, name) (certmanager_certificate_ready_status{condition="False"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not Ready"
+            description: >-
+              Issuance or renewal is failing. kubectl -n {{ $labels.namespace }} describe certificate {{ $labels.name }}.

@@ -38,6 +38,10 @@ data:
       header: "Homelab"
       dashboard-heading: "Status"
 
+    # Prometheus metrics at /metrics on the web port (servicemonitor.yaml → Grafana → "Uptime"):
+    # gatus_results_endpoint_success, _duration_seconds, _certificate_expiration_seconds, _total.
+    metrics: true
+
     storage:
       type: sqlite
       path: /data/data.db
@@ -54,14 +58,21 @@ data:
           Content-Type: application/json
         # ⚠️ `body` is a JSON literal block — a `#` inside it is NOT a comment, it is invalid
         # JSON and Gatus would fail to send every alert. Keep notes out here.
-        # The "url" below is each push's tap-target. LAN fallback: http://192.168.68.63:30881
+        #   subtitle  the group (apps = the pod, edge = DNS/cert/front door, infra = a box, dns)
+        #   body      which condition failed (❌/✅) and the error, e.g. "connection refused".
+        #             Gatus escapes quotes in [RESULT_ERRORS]; both are empty on a resolve.
+        #   group     "gatus" — Bark threads pushes per sender (gatus · alerts · argocd · proxmox)
+        #   level     one value for both states: Gatus can only vary [ALERT_TRIGGERED_OR_RESOLVED]
+        #   url       the tap-target. LAN fallback: http://192.168.68.63:30881
         body: |
           {
             "device_key": "${BARK_DEVICE_KEY}",
             "title": "[ALERT_TRIGGERED_OR_RESOLVED] [ENDPOINT_NAME]",
-            "body": "[ENDPOINT_GROUP] — [ALERT_DESCRIPTION]",
+            "subtitle": "Gatus · [ENDPOINT_GROUP]",
+            "body": "[RESULT_CONDITIONS]\n[RESULT_ERRORS]",
             "level": "timeSensitive",
-            "group": "homelab",
+            "group": "gatus",
+            "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/gatus.png",
             "url": "https://status.williampring.ca"
           }
         placeholders:
@@ -140,6 +151,12 @@ data:
       - name: Prowlarr
         group: apps
         url: "http://prowlarr.media.svc.cluster.local:9696/ping"
+        interval: 1m
+        conditions: ["[STATUS] == 200"]
+        alerts: [{ type: custom }]
+      - name: Lidarr
+        group: apps
+        url: "http://lidarr.media.svc.cluster.local:8686/ping"
         interval: 1m
         conditions: ["[STATUS] == 200"]
         alerts: [{ type: custom }]
@@ -303,6 +320,61 @@ data:
       - name: karakeep.williampring.ca
         group: edge
         url: "https://karakeep.williampring.ca/api/health"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      # The *arrs' /ping and Bazarr's /api/system/ping answer without a login, like the apps checks.
+      - name: home.williampring.ca
+        group: edge
+        url: "https://home.williampring.ca/"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: books.williampring.ca
+        group: edge
+        url: "https://books.williampring.ca/"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: search.williampring.ca
+        group: edge
+        url: "https://search.williampring.ca/"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: private.williampring.ca
+        group: edge
+        url: "https://private.williampring.ca/healthz"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: sonarr.williampring.ca
+        group: edge
+        url: "https://sonarr.williampring.ca/ping"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: radarr.williampring.ca
+        group: edge
+        url: "https://radarr.williampring.ca/ping"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: lidarr.williampring.ca
+        group: edge
+        url: "https://lidarr.williampring.ca/ping"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: prowlarr.williampring.ca
+        group: edge
+        url: "https://prowlarr.williampring.ca/ping"
+        interval: 5m
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+        alerts: [{ type: custom }]
+      - name: bazarr.williampring.ca
+        group: edge
+        url: "https://bazarr.williampring.ca/api/system/ping"
         interval: 5m
         conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
         alerts: [{ type: custom }]
