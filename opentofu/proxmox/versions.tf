@@ -3,7 +3,7 @@
 # Docs: docs/platform/opentofu-proxmox.md
 terraform {
   # Same range as opentofu/cloudflare; CI is the exact pin (OPENTOFU_VERSION in validate.yaml).
-  required_version = "~> 1.13.0"
+  required_version = "~> 1.17.0"
 
   required_providers {
     proxmox = {
