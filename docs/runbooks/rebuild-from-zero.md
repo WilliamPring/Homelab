@@ -2,7 +2,7 @@
 
 `k` = `sudo k3s kubectl`, run on the master.
 
-1. Hosts: Proxmox (`proxmox-install.md`), VMs master `.63` and worker `.62`. Restore the LXCs that hold data first: NFS `.50`, Postgres `.7`, Valkey `.103`, OpenBao `.91`.
+1. Hosts: Proxmox (`proxmox-install.md`), VMs master `.63` and worker `.62`. Restore the LXCs that hold data first: NFS `.50`, Postgres `.7`, Valkey `.103`, OpenBao `.91`, Immich's Postgres `.9` (`immich-db-lxc.md` → Disaster recovery).
 2. Nodes: `cd ansible && cp vars/secrets.example.yaml vars/secrets.local.yaml` (fill `immich_db_password`), then `ansible-playbook site.yml -K`. It stops for `tailscale up` on each node; re-run after.
 3. Argo: `k create namespace argocd && k apply -k kubernetes/bootstrap/argocd/ -n argocd`.
 4. ESO's OpenBao login, by hand:

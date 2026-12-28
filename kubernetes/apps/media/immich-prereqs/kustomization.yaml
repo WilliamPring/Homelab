@@ -3,6 +3,6 @@ kind: Kustomization
 
 resources:
   - library.yaml
-  - postgres.yaml
+  - postgres.yaml        # only the old PVC now (rollback); goes in the cleanup PR
   - services.yaml
   - externalsecret.yaml  # immich-secret ← OpenBao homelab/immich
