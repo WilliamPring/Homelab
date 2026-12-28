@@ -11,6 +11,10 @@
 set -euo pipefail
 # `pct exec` can start with a minimal PATH; runuser, locale-gen and friends live in sbin.
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# A locale that always exists, until en_US.UTF-8 is generated below: the one an SSH session brings
+# along (e.g. from a Mac) usually doesn't exist here, and every perl/apt step then warns about it.
+unset LANGUAGE
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
 
 # A major upgrade is a dump/restore project, never a one-line bump: not tracked by Renovate.
 PG_MAJOR=16
@@ -47,17 +51,48 @@ preflight() {
 
 install_vchord() {
   local pkg="postgresql-${PG_MAJOR}-vchord"
-  local deb="${pkg}_${VCHORD_VERSION}-1_amd64.deb"
+  local arch
+  arch=$(dpkg --print-architecture)
+  # amd64 = any 64-bit x86 CPU, Intel included (AMD named the instruction set). Only amd64 and
+  # arm64 are published.
+  [[ $arch == amd64 || $arch == arm64 ]] || die "VectorChord has no .deb for '${arch}'"
+  local deb="${pkg}_${VCHORD_VERSION}-1_${arch}.deb"
   # shellcheck disable=SC2016  # ${Version} is dpkg-query's field, not a shell variable
   if [[ $(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true) == "${VCHORD_VERSION}-1" ]]; then
     echo "   VectorChord ${VCHORD_VERSION} already installed"
     return
   fi
-  curl -fsSL -o "/tmp/${deb}" "https://github.com/tensorchord/VectorChord/releases/download/${VCHORD_VERSION}/${deb}"
-  echo "${VCHORD_SHA256}  /tmp/${deb}" | sha256sum --check --quiet - \
-    || die "checksum mismatch for ${deb}: VCHORD_SHA256 must change together with VCHORD_VERSION"
-  apt-get install -y -q "/tmp/${deb}"
-  rm -f "/tmp/${deb}"
+  # A damaged copy of this script (pasted, CRLF line endings, a cut line) shows up here first.
+  [[ $VCHORD_SHA256 =~ ^[0-9a-f]{64}$ ]] \
+    || die "VCHORD_SHA256 in this copy of the script is damaged ('${VCHORD_SHA256}'): copy the script again with scp + pct push (runbook step 6), don't paste it"
+  [[ $VCHORD_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+    || die "VCHORD_VERSION in this copy of the script is damaged ('${VCHORD_VERSION}'): copy the script again"
+  [[ $arch == amd64 ]] \
+    || die "VCHORD_SHA256 is the amd64 package's hash: set the ${deb} hash from the release page"
+
+  local url="https://github.com/tensorchord/VectorChord/releases/download/${VCHORD_VERSION}/${deb}"
+  local tmp
+  tmp=$(mktemp -d)
+  echo "   downloading ${url}"
+  curl -fSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 --retry-connrefused \
+    -o "${tmp}/${deb}" "$url" \
+    || die "download failed (above). Test from the LXC: curl -I https://github.com (DNS, gateway, proxy)"
+
+  local got
+  got=$(sha256sum "${tmp}/${deb}" | cut -d' ' -f1)
+  if [[ $got != "$VCHORD_SHA256" ]]; then
+    echo "❌ checksum mismatch for ${deb}" >&2
+    echo "   expected ${VCHORD_SHA256}" >&2
+    echo "   got      ${got}" >&2
+    echo "   size     $(stat -c %s "${tmp}/${deb}") bytes, starts with: $(head -c 40 "${tmp}/${deb}" | tr -c '[:print:]' '.')" >&2
+    echo "   A real .deb starts with '!<arch>'; text or HTML means something returned a page instead of the" >&2
+    echo "   file (proxy, DNS filter). Kept for inspection: ${tmp}/${deb}" >&2
+    echo "   Compare the hash with the asset's sha256 on the release page. If the release page shows ${got}," >&2
+    echo "   the release changed: update VCHORD_SHA256 in the repo, not only here." >&2
+    exit 1
+  fi
+  apt-get install -y -q "${tmp}/${deb}"
+  rm -rf "$tmp"
 }
 
 cmd_install() {
@@ -75,6 +110,12 @@ cmd_install() {
   if ! compgen -G "/etc/apt/sources.list.d/pgdg*" >/dev/null; then
     /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
   fi
+  # apt.postgresql.org.sh only WARNS when the repository can't be fetched, and the install below then
+  # fails with a misleading "Unable to locate package". Fail here, on the real error.
+  apt-get update -q --error-on=any \
+    || die "apt can't fetch a repository (above). For apt.postgresql.org: from the LXC, curl -I https://apt.postgresql.org (DNS, gateway, proxy, clock). Bad pgdg file? rm /etc/apt/sources.list.d/pgdg* and re-run"
+  grep -q 'apt.postgresql.org' <<<"$(apt-cache policy "postgresql-${PG_MAJOR}")" \
+    || die "postgresql-${PG_MAJOR} isn't offered by apt.postgresql.org: check /etc/apt/sources.list.d/pgdg*"
   # Data checksums, like the old cluster (initdb --data-checksums). Read when the package below
   # creates the cluster; it changes nothing on a cluster that already exists.
   mkdir -p /etc/postgresql-common/createcluster.d
