@@ -37,4 +37,5 @@ make tofu-apply MOD=proxmox    # only after reading the plan
 | `guests.tf` | ⭐ One resource per adopted guest. Data-holding guests get `prevent_destroy`. |
 | `providers.tf` | One provider per host (`proxmox.pve_a`, `proxmox.pve_b`), TLS verified. |
 
-Credentials: `TF_VAR_pve_a_api_token`, `TF_VAR_pve_b_api_token` (`tofu-env.fields`), API tokens of `tofu@pve`.
+Credentials: API tokens of `tofu@pve`. The token ID (`tofu@pve!tofu`) is `pve_token_id` in `variables.tf`; only each
+host's UUID is in OpenBao: `TF_VAR_pve_a_api_token`, `TF_VAR_pve_b_api_token` (`tofu-env.fields`).

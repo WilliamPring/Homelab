@@ -89,8 +89,9 @@ pveum acl modify / --users tofu@pve --roles PVEVMAdmin,PVEDatastoreUser,PVEAudit
 pveum acl modify /sdn/zones/localnetwork --users tofu@pve --roles PVESDNUser   # to use vmbr0 (PVE 8+)
 pveum user token add tofu@pve tofu --privsep 0    # prints the secret ONCE
 ```
-- Token value: `tofu@pve!tofu=<uuid it printed>`. Store it in OpenBao `operator/opentofu` as `TF_VAR_pve_a_api_token`
-  / `TF_VAR_pve_b_api_token` (UI → `operator/` → `opentofu` → **Create new version**, keep the existing rows).
+- Store **only the UUID it printed** in OpenBao `operator/opentofu`, as `TF_VAR_pve_a_api_token` /
+  `TF_VAR_pve_b_api_token` (UI → `operator/` → `opentofu` → **Create new version**, keep the existing rows). The
+  token ID `tofu@pve!tofu` is in code (`pve_token_id` in `variables.tf`); change it there if yours differs.
 - Trust each host's CA on the machine you run tofu from, instead of `insecure = true`. Copy
   `/etc/pve/pve-root-ca.pem` from the host, then on Arch run `sudo trust anchor --store <file>`, and on macOS run
   `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <file>`.
