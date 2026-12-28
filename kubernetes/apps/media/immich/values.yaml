@@ -20,9 +20,10 @@ valkey:
 # immich-server and immich-machine-learning deployments (server.yaml / machine-learning.yaml
 # templates), so the image tag below pins both pods to the same Immich version.
 #
-# Environment — connect to the EXTERNAL vector Postgres (kubernetes/apps/media/immich-prereqs/postgres.yaml).
+# Environment — the database is the immich-db LXC on Proxmox (Postgres 16 + VectorChord, outside the
+# cluster: docs/runbooks/immich-db-lxc.md), reached by IP like Redis below.
 # MUST live here (controllers.main.containers.main.env) for this chart to apply it.
-# DB_PASSWORD comes from the hand-managed immich-db Secret (out of git, must exist in media).
+# DB_PASSWORD comes from OpenBao (homelab/immich → immich-secret, immich-prereqs/externalsecret.yaml).
 controllers:
   main:
     containers:
@@ -31,20 +32,20 @@ controllers:
         #    Renovate tracks this line (renovate.json → customManagers "Immich APP version") and
         #    opens one PR per release, labelled db-migration. Without it the chart's own appVersion
         #    runs (chart 0.13.4 → v3.2.0), so every chart bump would quietly upgrade Immich too.
-        #    Bumping runs a one-way DB migration: SNAPSHOT the worker + pg_dump BEFORE syncing
-        #    (docs/apps/immich.md). Downgrades are not supported.
+        #    Bumping runs a one-way DB migration: `pct snapshot` the immich-db LXC BEFORE syncing
+        #    (docs/runbooks/immich-db-lxc.md → Upgrades). Downgrades are not supported.
         #    Release notes: https://github.com/immich-app/immich/releases
         image:
           tag: v3.3.5
         env:
-          DB_HOSTNAME: immich-postgres
+          DB_HOSTNAME: "192.168.68.9"  # the immich-db LXC (opentofu/proxmox/guests.tf → immich_db)
           DB_USERNAME: immich
           DB_DATABASE_NAME: immich
           DB_PASSWORD:
             valueFrom:
               secretKeyRef:
-                name: immich-db
-                key: password
+                name: immich-secret
+                key: DB_PASSWORD
           REDIS_HOSTNAME: "192.168.68.103"
           REDIS_PORT: "6379"
           REDIS_USERNAME: "redis"
