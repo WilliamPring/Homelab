@@ -4,7 +4,7 @@ terraform {
   # Any 1.13.x patch, so a package-manager tofu (pacman, brew) a patch behind or ahead works.
   # CI is the exact pin (OPENTOFU_VERSION in .github/workflows/validate.yaml). A new minor
   # (1.14) is a deliberate, reviewed change here. The provider below stays exact.
-  required_version = "~> 1.13.0"
+  required_version = "~> 1.17.0"
 
   required_providers {
     cloudflare = {

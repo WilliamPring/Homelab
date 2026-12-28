@@ -1,6 +1,6 @@
 # OpenBao's configuration (not its secrets). Docs: docs/platform/opentofu-openbao.md
 terraform {
-  required_version = "~> 1.13.0"
+  required_version = "~> 1.17.0"
 
   required_providers {
     vault = {
