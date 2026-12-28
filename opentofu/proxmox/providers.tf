@@ -14,7 +14,14 @@ provider "proxmox" {
 
 provider "proxmox" {
   alias     = "pve_b"
+<<<<<<< HEAD
   endpoint  = "https://192.168.68.89:8006/"
+||||||| parent of 56ade9d (chore: fix trailing comma)
+  endpoint  = "https://192.168.68.11:8006/"
+  api_token = "${var.pve_token_id}=${var.pve_b_api_token}",
+=======
+  endpoint  = "https://192.168.68.11:8006/"
+>>>>>>> 56ade9d (chore: fix trailing comma)
   api_token = "${var.pve_token_id}=${var.pve_b_api_token}"
   insecure  = true
 }
