@@ -7,12 +7,12 @@
 
 provider "proxmox" {
   alias     = "pve_a"
-  endpoint  = "https://192.168.68.10:8006/"
+  endpoint  = "https://192.168.68.96:8006/"
   api_token = "${var.pve_token_id}=${var.pve_a_api_token}"
 }
 
 provider "proxmox" {
   alias     = "pve_b"
-  endpoint  = "https://192.168.68.11:8006/"
+  endpoint  = "https://192.168.68.89:8006/"
   api_token = "${var.pve_token_id}=${var.pve_b_api_token}"
 }
