@@ -27,6 +27,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 
 ## Runbooks
 - `runbooks/rebuild-from-zero.md`: the whole stack from a blank cluster, in order.
+- `runbooks/immich-db-lxc.md`: Immich's Postgres on its own LXC (OpenTofu): build, migrate from the in-cluster one, roll back, upgrade.
 - `runbooks/cheatsheet.md`: everyday commands.
 - `runbooks/cluster-cleanup.md`: removing an app and what it left behind.
 - `runbooks/cloudflare-access-argocd.md`: Cloudflare Access (email code) in front of the public Argo CD.
@@ -36,11 +37,13 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 ## Architecture
 - `architecture/production-architecture.md`: how this compares to production, and what to learn next.
 - `architecture/platform-decisions.md`: why things are the way they are.
+- `architecture/improvement-plan.md`: ranked improvement backlog (review of 2026-12-27), incl. moving Immich's Postgres to an LXC.
 
 ## Archive
 - `archive/`: retired apps and the old SOPS setup.
 
 ## Known gaps
+The full ranked list, with fixes: `architecture/improvement-plan.md`.
 - No automated backups for NFS data or the Immich database.
 - Bark is the only alert channel.
 - The Immich Ingress still lives in Ansible's `tls_ingress` role.
