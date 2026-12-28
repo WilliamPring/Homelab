@@ -27,6 +27,7 @@ Rules: `../CLAUDE.md`. Ports and hostnames: `../README.md`. Common kubectl: `run
 
 ## Runbooks
 - `runbooks/rebuild-from-zero.md`: the whole stack from a blank cluster, in order.
+- `runbooks/immich-db-lxc.md`: Immich's Postgres on its own LXC (OpenTofu): build, migrate from the in-cluster one, roll back, upgrade.
 - `runbooks/cheatsheet.md`: everyday commands.
 - `runbooks/cluster-cleanup.md`: removing an app and what it left behind.
 - `runbooks/cloudflare-access-argocd.md`: Cloudflare Access (email code) in front of the public Argo CD.

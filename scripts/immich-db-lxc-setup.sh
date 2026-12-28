@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# Immich's Postgres LXC: everything INSIDE the container. OpenTofu makes the container itself
+# (opentofu/proxmox/guests.tf → immich_db). Run as root in the LXC: `pct enter <vmid>` on pve-b.
+# The whole procedure, migration and rollback included: docs/runbooks/immich-db-lxc.md
+#
+#   install            PGDG Postgres 16 + pgvector + VectorChord, config, pg_hba, role + database.
+#                      Safe to re-run (to change a setting or the password).
+#   restore <dump>     Restore a `pg_dump -Fc` of the old database into the EMPTY immich database.
+#   counts             Exact row count of every table, to compare with the old database.
+#   upgrade-vchord     After a VCHORD_VERSION bump: install it, ALTER EXTENSION, REINDEX.
+set -euo pipefail
+# `pct exec` can start with a minimal PATH; runuser, locale-gen and friends live in sbin.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# A major upgrade is a dump/restore project, never a one-line bump: not tracked by Renovate.
+PG_MAJOR=16
+# Same as the old cluster (the official postgres image runs en_US.utf8). Text sort order only.
+LOCALE=en_US.UTF-8
+# VectorChord ships one .deb per Postgres major. Update BOTH lines together: the hash is the asset's
+# sha256 on the GitHub release page (or: curl -sL <url> | sha256sum). Then run `upgrade-vchord`.
+# renovate: datasource=github-releases depName=tensorchord/VectorChord
+VCHORD_VERSION="0.4.3"
+VCHORD_SHA256="f5aa6d02b5ac730a44a5168ccf8cbb93b7f59d9e7ace494786e9762b6a74dd2b"
+
+# The only clients are the k3s nodes: pod traffic to the LAN leaves with the node's IP (flannel
+# masquerades it), so this means "the cluster, and nothing else on the network".
+ALLOWED_CLIENTS=(192.168.68.62/32 192.168.68.63/32)
+
+DB=immich
+ROLE=immich
+CONF_DIR="/etc/postgresql/${PG_MAJOR}/main"
+UNIT="postgresql@${PG_MAJOR}-main"
+
+COUNTS_SQL="SELECT table_name, (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', table_name), false, true, '')))[1]::text FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1"
+
+die() { echo "❌ $*" >&2; exit 1; }
+as_pg() { runuser -u postgres -- "$@"; }
+psql_q() { as_pg psql -X -v ON_ERROR_STOP=1 -At "$@"; }
+
+preflight() {
+  [[ $EUID -eq 0 ]] || die "run as root inside the LXC (pct enter <vmid> on pve-b)"
+  # shellcheck source=/dev/null
+  . /etc/os-release
+  [[ ${VERSION_CODENAME:-} == trixie ]] || die "expected Debian 13 (trixie), got ${PRETTY_NAME:-unknown}"
+  export DEBIAN_FRONTEND=noninteractive
+}
+
+install_vchord() {
+  local pkg="postgresql-${PG_MAJOR}-vchord"
+  local deb="${pkg}_${VCHORD_VERSION}-1_amd64.deb"
+  # shellcheck disable=SC2016  # ${Version} is dpkg-query's field, not a shell variable
+  if [[ $(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true) == "${VCHORD_VERSION}-1" ]]; then
+    echo "   VectorChord ${VCHORD_VERSION} already installed"
+    return
+  fi
+  curl -fsSL -o "/tmp/${deb}" "https://github.com/tensorchord/VectorChord/releases/download/${VCHORD_VERSION}/${deb}"
+  echo "${VCHORD_SHA256}  /tmp/${deb}" | sha256sum --check --quiet - \
+    || die "checksum mismatch for ${deb}: VCHORD_SHA256 must change together with VCHORD_VERSION"
+  apt-get install -y -q "/tmp/${deb}"
+  rm -f "/tmp/${deb}"
+}
+
+cmd_install() {
+  preflight
+
+  echo "== locale ${LOCALE} (before the cluster exists: initdb reads it from the environment)"
+  apt-get update -q
+  apt-get install -y -q ca-certificates curl locales postgresql-common
+  sed -i "s/^# *\(${LOCALE} UTF-8\)/\1/" /etc/locale.gen
+  locale-gen
+  update-locale LANG="$LOCALE"
+  export LANG="$LOCALE" LC_ALL="$LOCALE"
+
+  echo "== Postgres ${PG_MAJOR} + pgvector from PGDG (Debian 13 itself only has Postgres 17)"
+  if ! compgen -G "/etc/apt/sources.list.d/pgdg*" >/dev/null; then
+    /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+  fi
+  # Data checksums, like the old cluster (initdb --data-checksums). Read when the package below
+  # creates the cluster; it changes nothing on a cluster that already exists.
+  mkdir -p /etc/postgresql-common/createcluster.d
+  echo "initdb_options = '--data-checksums'" >/etc/postgresql-common/createcluster.d/immich.conf
+  apt-get install -y -q "postgresql-${PG_MAJOR}" "postgresql-${PG_MAJOR}-pgvector"
+
+  echo "== VectorChord ${VCHORD_VERSION}"
+  install_vchord
+
+  echo "== config: ${CONF_DIR}/conf.d/immich.conf"
+  install -d -o postgres -g postgres "${CONF_DIR}/conf.d"
+  cat >"${CONF_DIR}/conf.d/immich.conf" <<'EOF'
+# Written by scripts/immich-db-lxc-setup.sh in the Homelab repo: change it there and re-run `install`.
+listen_addresses = '*'                  # pg_hba.conf decides who may log in
+shared_preload_libraries = 'vchord.so'  # VectorChord must load at start (Immich requirement)
+# Sized for the 4 GB LXC in opentofu/proxmox/guests.tf: change both together.
+shared_buffers = 1GB
+effective_cache_size = 3GB
+maintenance_work_mem = 512MB            # vector index builds (restore, REINDEX)
+work_mem = 16MB
+max_wal_size = 2GB                      # what Immich's own Postgres image uses
+wal_compression = on
+random_page_cost = 1.1                  # local SSD
+effective_io_concurrency = 200
+EOF
+
+  echo "== pg_hba.conf: ${ROLE}@${DB} from ${ALLOWED_CLIENTS[*]} only"
+  local hba="${CONF_DIR}/pg_hba.conf"
+  sed -i '/^# BEGIN immich-db-lxc-setup$/,/^# END immich-db-lxc-setup$/d' "$hba"
+  {
+    echo "# BEGIN immich-db-lxc-setup"
+    # host, not hostssl: Immich connects without TLS by default. LAN only, node IPs only.
+    for c in "${ALLOWED_CLIENTS[@]}"; do
+      printf 'host    %-8s %-8s %-18s scram-sha-256\n' "$DB" "$ROLE" "$c"
+    done
+    echo "# END immich-db-lxc-setup"
+  } >>"$hba"
+
+  systemctl restart "$UNIT"
+
+  echo "== role ${ROLE} + database ${DB}"
+  local pw="${IMMICH_DB_PASSWORD:-}"
+  if [[ -z $pw ]]; then
+    read -rsp "Password for ${ROLE} (OpenBao homelab/immich → DB_PASSWORD): " pw
+    echo
+  fi
+  [[ ${#pw} -ge 20 ]] || die "that password is shorter than 20 characters"
+  # SUPERUSER on purpose: Immich expects it (its nightly database dump runs pg_dumpall, and its
+  # migrations create and update extensions). This LXC holds nothing but Immich's database.
+  # The password goes in through the environment (\getenv), never on a command line.
+  export IMMICH_DB_PASSWORD="$pw"
+  as_pg psql -X -v ON_ERROR_STOP=1 -q <<SQL
+\getenv pw IMMICH_DB_PASSWORD
+SELECT 'CREATE ROLE ${ROLE} LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${ROLE}') \gexec
+ALTER ROLE ${ROLE} WITH LOGIN SUPERUSER PASSWORD :'pw';
+SELECT 'CREATE DATABASE ${DB} OWNER ${ROLE}' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '${DB}') \gexec
+SQL
+  unset IMMICH_DB_PASSWORD pw
+
+  echo "== check"
+  local v
+  v=$(psql_q -c "SHOW shared_preload_libraries")
+  [[ $v == *vchord* ]] || die "shared_preload_libraries is '${v}', expected vchord.so"
+  v=$(psql_q -c "SHOW data_checksums")
+  [[ $v == on ]] || echo "⚠️  data_checksums is off (the cluster existed before this script ran)"
+  v=$(psql_q -c "SELECT datcollate FROM pg_database WHERE datname = '${DB}'")
+  [[ $v == "$LOCALE" ]] || echo "⚠️  ${DB} collation is ${v}, not ${LOCALE} (the cluster existed before this script ran)"
+  psql_q -F' ' -c "SELECT name, default_version FROM pg_available_extensions WHERE name IN ('vchord', 'vector', 'cube', 'earthdistance', 'pg_trgm', 'unaccent', 'uuid-ossp') ORDER BY 1"
+  echo "✅ install done. Listening on: $(ss -ltnH 'sport = :5432' | awk '{print $4}' | paste -sd' ')"
+}
+
+cmd_restore() {
+  preflight
+  local dump=${1:-}
+  [[ -n $dump && -r $dump ]] || die "usage: $0 restore <file.dump>  (a pg_dump -Fc of the old database)"
+  local n
+  n=$(psql_q -d "$DB" -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+  [[ $n == 0 ]] || die "${DB} already has ${n} tables. Restore only into an empty database: as postgres, DROP DATABASE ${DB}; then re-run install"
+
+  local list=/var/tmp/immich-restore.list
+  chown postgres: "$dump"
+  as_pg pg_restore --list "$dump" >"$list"
+  # pgvecto.rs ("vectors") is gone since Immich 3.0 and is not installed here. A leftover copy in
+  # the old database is skipped (extension, its schema, its comment) instead of failing the restore.
+  if grep -qE '(EXTENSION|SCHEMA) - vectors( |$)' "$list"; then
+    echo "   skipping the leftover pgvecto.rs extension (vectors)"
+    sed -i -E '/(EXTENSION|SCHEMA) - vectors( |$)|COMMENT - EXTENSION vectors( |$)/ s/^/;/' "$list"
+  fi
+  chown postgres: "$list"
+
+  echo "== restoring $(du -h "$dump" | cut -f1) into ${DB} (one transaction: all or nothing)"
+  as_pg pg_restore --dbname="$DB" --role="$ROLE" --no-owner --no-privileges \
+    --single-transaction --exit-on-error --use-list="$list" "$dump"
+
+  echo "== ANALYZE (planner statistics are not part of a dump)"
+  as_pg vacuumdb --analyze-only --dbname="$DB" --jobs=2
+  psql_q -F' ' -d "$DB" -c "SELECT extname, extversion FROM pg_extension ORDER BY 1"
+  echo "✅ restored. Next: $0 counts, and compare with the old database (runbook, step 9)."
+}
+
+cmd_counts() {
+  preflight
+  psql_q -F' ' -d "$DB" -c "$COUNTS_SQL"
+}
+
+cmd_upgrade_vchord() {
+  preflight
+  install_vchord
+  systemctl restart "$UNIT" # load the new vchord.so
+  # Immich's documented procedure for a VectorChord bump (Immich stopped: runbook, "Upgrades").
+  as_pg psql -X -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
+ALTER EXTENSION vchord UPDATE;
+REINDEX INDEX face_index;
+REINDEX INDEX clip_index;
+SQL
+  psql_q -F' ' -d "$DB" -c "SELECT extname, extversion FROM pg_extension WHERE extname = 'vchord'"
+}
+
+case "${1:-}" in
+  install) cmd_install ;;
+  restore) cmd_restore "${2:-}" ;;
+  counts) cmd_counts ;;
+  upgrade-vchord) cmd_upgrade_vchord ;;
+  *)
+    sed -n '2,10p' "$0"
+    exit 1
+    ;;
+esac

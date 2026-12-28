@@ -119,6 +119,18 @@
       ]
     },
     {
+      "description": "VectorChord (scripts/immich-db-lxc-setup.sh) is a Postgres extension inside Immich's database on its own LXC. The bump PR changes the version line only: put the new .deb's sha256 in VCHORD_SHA256 in the same PR (the script refuses a mismatch), check Immich's supported VectorChord range, then run `upgrade-vchord` on the LXC with Immich scaled to 0 (docs/runbooks/immich-db-lxc.md). Never automerged: automerge is scoped to the allow-listed apps' files.",
+      "matchDepNames": [
+        "tensorchord/VectorChord"
+      ],
+      "addLabels": [
+        "\u26a0\ufe0f db-migration"
+      ],
+      "prBodyNotes": [
+        "\u26a0\ufe0f Update `VCHORD_SHA256` in this PR (the GitHub asset digest of `postgresql-16-vchord_<version>-1_amd64.deb`), then follow docs/runbooks/immich-db-lxc.md, section Upgrades."
+      ]
+    },
+    {
       "description": "Stateless apps: PATCH + DIGEST bumps land in ONE weekly PR so there is a single thing to read on Monday. The allow-listed apps among them are split out by the next two rules; what stays here (gatus, qBittorrent's busybox) is reviewed, merged and Synced by you.",
       "matchPackageNames": [
         "ghcr.io/gethomepage/homepage",
