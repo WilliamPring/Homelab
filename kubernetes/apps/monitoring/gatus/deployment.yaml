@@ -36,6 +36,11 @@ spec:
               value: America/Vancouver
             - name: BARK_DEVICE_KEY            # from the Bark iOS app → server settings → device key. Inline for now.
               value: "REPLACE_ME_DEVICE_KEY"   # (a key only lets someone send pushes to your phone; move to a Secret later)
+            - name: HEALTHCHECKS_PING_URL      # the "Gatus heartbeat" check in configmap.yaml (externalsecret.yaml)
+              valueFrom:
+                secretKeyRef:
+                  name: gatus-healthchecks
+                  key: gatus-ping-url
           ports:
             - name: http
               containerPort: 8080

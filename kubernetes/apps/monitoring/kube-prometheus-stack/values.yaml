@@ -47,12 +47,28 @@ alertmanager:
       group_interval: 5m
       repeat_interval: 12h               # a still-broken thing re-pings twice a day, not every 5 min
       routes:
+        # Dead man's switch. Watchdog always fires while Prometheus → Alertmanager works, so it is re-sent
+        # every ~2 min to Healthchecks.io, outside the homelab. When those pings stop (cluster, worker,
+        # power or internet down, Prometheus or Alertmanager broken), Healthchecks.io alerts by its own
+        # channel, not Bark. Own timers: the defaults above would ping only every 12h.
+        - receiver: healthchecks
+          matchers: ['alertname = "Watchdog"']
+          group_by: [alertname]
+          group_wait: 0s
+          group_interval: 1m               # checked every minute, re-sent once 2 min have passed
+          repeat_interval: 2m
         - receiver: "null"
-          matchers: ['alertname =~ "Watchdog|InfoInhibitor"']   # always-firing plumbing alerts
+          matchers: ['alertname = "InfoInhibitor"']               # always-firing plumbing alert
         - receiver: "null"
           matchers: ['severity =~ "info|none"']                 # e.g. CPUThrottlingHigh — dashboard only
     receivers:
       - name: "null"
+      - name: healthchecks
+        webhook_configs:
+          # The ping URL is a secret (externalsecret-healthchecks.yaml), read from the file the Secret is
+          # mounted as (alertmanagerSpec.secrets below), so it never appears in git or the config.
+          - url_file: /etc/alertmanager/secrets/alertmanager-healthchecks/watchdog-ping-url
+            send_resolved: false           # Watchdog never resolves; a resolve would read as a ping anyway
       - name: bark
         webhook_configs:
           - url: http://bark-relay.monitoring.svc.cluster.local:8080/alert
@@ -82,6 +98,8 @@ alertmanager:
   alertmanagerSpec:
     nodeSelector:
       immich-node: "true"
+    secrets:
+      - alertmanager-healthchecks        # → /etc/alertmanager/secrets/alertmanager-healthchecks/ (Watchdog ping URL)
     retention: 120h
     storage:                             # keeps silences across restarts
       volumeClaimTemplate:

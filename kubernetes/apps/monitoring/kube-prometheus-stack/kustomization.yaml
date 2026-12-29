@@ -23,6 +23,7 @@ resources:
   - rules.yaml           # homelab alert rules on top of the chart's defaults (OOMKilled, restart loops)
   - bark-relay.yaml      # Alertmanager webhook → Bark's /push format (Deployment + Service)
   - externalsecret.yaml  # kube-prometheus-stack-secret ← OpenBao homelab/grafana
+  - externalsecret-healthchecks.yaml   # alertmanager-healthchecks ← OpenBao homelab/healthchecks (Watchdog heartbeat)
   - servicemonitors-argocd.yaml   # Argo CD's metrics (installed by hand, so scraped from here)
 
 # The relay's code and the homelab dashboards as ConfigMaps (Overview = Grafana's home page, Homelab apps,

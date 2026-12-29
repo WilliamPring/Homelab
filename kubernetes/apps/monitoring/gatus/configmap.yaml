@@ -19,8 +19,11 @@
 #    Ansible put Tailscale on every node). If the whole edge group is red while apps are green,
 #    see docs/apps/gatus.md → "edge group all red".
 #
-# ⚠️ Gatus cannot watch itself. If Gatus is down, nothing alerts and it looks like a quiet week.
-#    Same for Bark, the only channel. LAN fallbacks, which need no DNS/cert/Traefik/tunnel:
+# ⚠️ Gatus cannot watch itself, so Healthchecks.io does: the "Gatus heartbeat" check below fetches a
+#    Healthchecks.io ping URL every 2 min, and Healthchecks.io emails when those stop (Gatus, the node,
+#    the cluster, power or internet down). Alertmanager pings it the same way (Watchdog). Bark is still
+#    the only push channel. Setup: kube-prometheus-stack/README.md → Dead man's switch.
+#    LAN fallbacks, which need no DNS/cert/Traefik/tunnel:
 #      Gatus   http://192.168.68.63:30881
 #      Bark    http://192.168.68.63:30889
 #      Argo    http://192.168.68.63:30443
@@ -420,6 +423,14 @@ data:
         alerts: [{ type: custom }]
 
       # ── infra (LXCs / hosts the apps depend on) ────────────────────────────────────
+      # Dead man's switch: each successful fetch is a ping to Healthchecks.io, outside the homelab, which
+      # alerts by email when they stop. No Bark alert here: if this fails, the internet is out or
+      # Healthchecks.io is down, and Healthchecks.io itself reports the first. The URL is a secret.
+      - name: Gatus heartbeat
+        group: infra
+        url: "${HEALTHCHECKS_PING_URL}"
+        interval: 2m
+        conditions: ["[STATUS] == 200"]
       - name: Postgres LXC
         group: infra
         url: "tcp://192.168.68.7:5432"

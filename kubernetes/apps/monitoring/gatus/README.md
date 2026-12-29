@@ -6,6 +6,10 @@ Uptime checks. Pages via Bark after 3 failures. All checks in `configmap.yaml` (
 
 **Bark key:** `BARK_DEVICE_KEY` in `deployment.yaml` (inline)
 
+**Who watches Gatus:** Healthchecks.io. The `Gatus heartbeat` check pings it every 2 min (URL from OpenBao
+`homelab/healthchecks` → `gatus-ping-url`, `externalsecret.yaml`), and it emails when that stops.
+Setup: `kube-prometheus-stack/README.md` → Dead man's switch.
+
 ## Add check
 Add in-cluster URL to `apps` group, hostname to `edge` group in `configmap.yaml`.
 Every app with an Ingress has both. The *arrs' `/ping` (Bazarr: `/api/system/ping`) answer without a login.

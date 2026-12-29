@@ -47,7 +47,9 @@ Nothing arrives? `kubectl -n argocd logs deploy/argocd-notifications-controller`
 ## Other senders
 - Gatus: outages (`kubernetes/apps/monitoring/gatus/README.md`).
 - Alertmanager: pod, secret and cert alerts via `bark-relay` (`kubernetes/apps/monitoring/kube-prometheus-stack/README.md`).
-- Bark is the only channel. If Bark is down, nothing can tell you.
+- Bark is the only push channel. Healthchecks.io, outside the homelab, emails when Alertmanager or Gatus stop
+  sending their heartbeats (the cluster, a node, power or internet down): `kube-prometheus-stack/README.md` →
+  Dead man's switch.
 - Which sender uses which Bark group and level: `kubernetes/apps/monitoring/bark/README.md` → "Who sends what".
 - Grafana → Homelab overview → "Failed pushes 24h" counts Alertmanager and Argo deliveries that Bark refused.
 

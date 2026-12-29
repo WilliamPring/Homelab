@@ -12,7 +12,8 @@ setup is actually brittle. Items 8–23 harden it. The nits are at the end.
 **Tier 1: data, and "would I even know?"**
 - [ ] 1. Backups: vzdump of VMs and LXCs to TrueNAS, `pg_dump` on .7, Wealthfolio, off-site copy, one test restore
 - [ ] 2. Bark device key: `REPLACE_ME` gets re-applied by Argo
-- [ ] 3. External dead-man's switch, and the alert path off the worker
+- [x] 3. External dead-man's switch (Healthchecks.io for Alertmanager + Gatus). Not done: the alert path off the worker,
+  dropped because the master is the fuller node since the Immich DB move
 - [ ] 4. Argo `on-health-degraded` fires about once per app (bug)
 - [ ] 5. Navidrome reads a different path from the one Lidarr imports into (bug)
 - [ ] 6. Karakeep: automerged with no backup; pin `DB_WAL_MODE=false`
@@ -90,6 +91,10 @@ failure mode that comes with it.
   That service alerts by email or a separate push path when the heartbeat stops.
 - Pin Alertmanager, bark-relay, Bark and Gatus to the master, so the alert path doesn't share a node with
   Immich and Jellyfin.
+
+**Done (Dec 2026):** the Healthchecks.io heartbeats, `kube-prometheus-stack/README.md` → Dead man's switch. The
+move to the master is dropped: since the Immich database left the worker, the master is the fuller node, and
+the heartbeat now reports a dead worker anyway.
 
 ### 4. Bug: Argo `on-health-degraded` fires about once per app
 **Problem.** `argocd-notifications-cm.yaml` sets `oncePer: app.status.health.status` on that trigger.
