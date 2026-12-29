@@ -73,7 +73,7 @@ spec:
         # ── 2. gluetun — the VPN. restartPolicy: Always makes it a native sidecar: it starts first,
         #       keeps running alongside qbittorrent, and must pass startupProbe before qbittorrent starts.
         - name: gluetun
-          image: qmcgaw/gluetun:v3.41.3   # pinned — Renovate PRs bumps
+          image: qmcgaw/gluetun:v3.41.4   # pinned — Renovate PRs bumps
           restartPolicy: Always
           securityContext:
             capabilities:
