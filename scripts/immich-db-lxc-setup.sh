@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Immich's Postgres LXC: everything INSIDE the container. OpenTofu makes the container itself
-# (opentofu/proxmox/guests.tf → immich_db). Run as root in the LXC: `pct enter <vmid>` on pve-b.
-# The whole procedure, migration and rollback included: docs/runbooks/immich-db-lxc.md
+# (opentofu/proxmox/guests.tf → immich_db_pg19). Run as root in the LXC: `pct enter <vmid>` on pve-b.
+# Day 2 (upgrades, backups, disaster recovery): docs/runbooks/immich-db-lxc.md
+# The Postgres 16 → 19 move to this LXC: docs/runbooks/immich-db-pg19.md
 #
-#   install            PGDG Postgres 16 + pgvector + VectorChord, config, pg_hba, role + database.
+#   install            PGDG Postgres 19 + pgvector + VectorChord, config, pg_hba, role + database.
 #                      Safe to re-run (to change a setting or the password).
 #   restore <dump>     Restore a `pg_dump -Fc` of the old database into the EMPTY immich database.
 #   counts             Exact row count of every table, to compare with the old database.
@@ -16,15 +17,21 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 unset LANGUAGE
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
 
-# A major upgrade is a dump/restore project, never a one-line bump: not tracked by Renovate.
-PG_MAJOR=16
+# A major upgrade is a new LXC + dump/restore, never a one-line bump: not tracked by Renovate.
+# 19 since the move off the Postgres 16 LXC (immich_db). The script refuses to run on a cluster of
+# another major, so this copy can't touch the old LXC by mistake.
+PG_MAJOR=19
 # Same as the old cluster (the official postgres image runs en_US.utf8). Text sort order only.
 LOCALE=en_US.UTF-8
 # VectorChord ships one .deb per Postgres major. Update BOTH lines together: the hash is the asset's
-# sha256 on the GitHub release page (or: curl -sL <url> | sha256sum). Then run `upgrade-vchord`.
-# renovate: datasource=github-releases depName=tensorchord/VectorChord
-VCHORD_VERSION="0.4.3"
-VCHORD_SHA256="f5aa6d02b5ac730a44a5168ccf8cbb93b7f59d9e7ace494786e9762b6a74dd2b"
+# sha256 on the GitHub release page (or the .deb.sha256 asset next to it). Then run `upgrade-vchord`.
+# From pgsty/vchord: tensorchord/VectorChord's releases stopped at 1.1.1 (no Postgres 19 build), and
+# pgsty/vchord is where Immich's own Postgres images get it (immich-app/base-images,
+# postgres/versions.yaml). Check that Immich supports a new version before bumping it.
+# renovate: datasource=github-releases depName=pgsty/vchord
+VCHORD_VERSION="1.5.0"
+VCHORD_SHA256="ae2c40877942f4882c7ebb7ef02553e6f2c83d5800ae98bc8a9bdc92342edf9e"
+VCHORD_REPO="pgsty/vchord"
 
 # The only clients are the k3s nodes: pod traffic to the LAN leaves with the node's IP (flannel
 # masquerades it), so this means "the cluster, and nothing else on the network".
@@ -46,6 +53,15 @@ preflight() {
   # shellcheck source=/dev/null
   . /etc/os-release
   [[ ${VERSION_CODENAME:-} == trixie ]] || die "expected Debian 13 (trixie), got ${PRETTY_NAME:-unknown}"
+  # Every cluster here must be PG_MAJOR's. Anything else means this is the wrong LXC, e.g. the old
+  # Postgres 16 one (immich_db), which stays frozen as the rollback: don't change it with this copy.
+  local dir
+  for dir in /etc/postgresql/*/; do
+    [[ -d $dir ]] || continue
+    dir=${dir%/}
+    [[ ${dir##*/} == "$PG_MAJOR" ]] \
+      || die "this LXC has a Postgres ${dir##*/} cluster, and this script is for ${PG_MAJOR}: wrong LXC? (pct list on pve-b)"
+  done
   export DEBIAN_FRONTEND=noninteractive
 }
 
@@ -70,7 +86,7 @@ install_vchord() {
   [[ $arch == amd64 ]] \
     || die "VCHORD_SHA256 is the amd64 package's hash: set the ${deb} hash from the release page"
 
-  local url="https://github.com/tensorchord/VectorChord/releases/download/${VCHORD_VERSION}/${deb}"
+  local url="https://github.com/${VCHORD_REPO}/releases/download/${VCHORD_VERSION}/${deb}"
   local tmp
   tmp=$(mktemp -d)
   echo "   downloading ${url}"
@@ -204,6 +220,14 @@ cmd_restore() {
     echo "   skipping the leftover pgvecto.rs extension (vectors)"
     sed -i -E '/(EXTENSION|SCHEMA) - vectors( |$)|COMMENT - EXTENSION vectors( |$)/ s/^/;/' "$list"
   fi
+  # Immich's two VectorChord indexes are left out, the way Immich's own major-upgrade image drops
+  # them: an index built by an older VectorChord isn't carried across versions, and Immich rebuilds a
+  # missing one when it next connects ("Reindexed clip_index" / "face_index" in its log). The
+  # embeddings themselves are pgvector columns and are restored as usual.
+  if grep -qE ' INDEX public (clip_index|face_index) ' "$list"; then
+    echo "   skipping the vector indexes clip_index and face_index (Immich rebuilds them)"
+    sed -i -E '/ INDEX public (clip_index|face_index) / s/^/;/' "$list"
+  fi
   chown postgres: "$list"
 
   echo "== restoring $(du -h "$dump" | cut -f1) into ${DB} (one transaction: all or nothing)"
@@ -213,7 +237,7 @@ cmd_restore() {
   echo "== ANALYZE (planner statistics are not part of a dump)"
   as_pg vacuumdb --analyze-only --dbname="$DB" --jobs=2
   psql_q -F' ' -d "$DB" -c "SELECT extname, extversion FROM pg_extension ORDER BY 1"
-  echo "✅ restored. Next: $0 counts, and compare with the old database (runbook, step 9)."
+  echo "✅ restored. Next: $0 counts, and compare with the old database (the runbook's count step)."
 }
 
 cmd_counts() {

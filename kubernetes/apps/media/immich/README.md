@@ -4,8 +4,8 @@ Photo/video backup from iPhone. Two Argo apps: `immich-prereqs` then `immich`. R
 
 **URLs:** `https://immich.williampring.ca` · LAN `http://192.168.68.62:30041`
 
-**Storage:** Photos NFS TrueNAS `192.168.68.106:/mnt/tank/photos/immich` · Postgres on its own LXC `immich-db`
-`192.168.68.9` (Postgres 16 + VectorChord): `docs/runbooks/immich-db-lxc.md`
+**Storage:** Photos NFS TrueNAS `192.168.68.106:/mnt/tank/photos/immich` · Postgres on its own LXC `immich-db-pg19`
+`192.168.68.10` (Postgres 19 + VectorChord): `docs/runbooks/immich-db-lxc.md`
 
 **Secrets:** OpenBao `homelab/immich` → `REDIS_PASSWORD`, `DB_PASSWORD`
 

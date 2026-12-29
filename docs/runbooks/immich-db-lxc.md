@@ -6,12 +6,12 @@ window, Immich down), **cleanup** (a week later). Then **day 2**: upgrades, back
 
 | | |
 |---|---|
-| LXC | `immich-db` on pve-b, `192.168.68.9`, Debian 13, unprivileged, 2 cores / 4 GB / 32 GB on `local-lvm` (the host's SSD) |
-| The guest itself | OpenTofu: `opentofu/proxmox/guests.tf` → `immich_db`. `prevent_destroy` + Proxmox `protection`. |
-| Inside the guest | `scripts/immich-db-lxc-setup.sh`: Postgres 16 (PGDG), pgvector, VectorChord 0.4.3 (pinned + sha256) |
+| LXC | `immich-db-pg19` on pve-b, `192.168.68.10` (since the Postgres 19 move: `immich-db-pg19.md`; it was `immich-db`, `.9`), Debian 13, unprivileged, 2 cores / 4 GB / 32 GB on `local-lvm` (the host's SSD) |
+| The guest itself | OpenTofu: `opentofu/proxmox/guests.tf` → `immich_db_pg19`. `prevent_destroy` + Proxmox `protection`. |
+| Inside the guest | `scripts/immich-db-lxc-setup.sh`: Postgres 19 (PGDG), pgvector, VectorChord 1.5.0 from `pgsty/vchord` (pinned + sha256) |
 | Who may connect | role `immich`, database `immich`, from the k3s nodes `.62` / `.63` only (`pg_hba.conf`) |
 | Password | OpenBao `homelab/immich` → `DB_PASSWORD` → ExternalSecret `immich-secret` (after the cutover) |
-| How Immich finds it | `DB_HOSTNAME: "192.168.68.9"` in `immich/values.yaml`, like Redis (after the cutover). Not a selector-less Service + EndpointSlice: Argo CD 3 excludes EndpointSlices by default (`resource.exclusions`), so it would never apply one. |
+| How Immich finds it | `DB_HOSTNAME: "192.168.68.10"` in `immich/values.yaml`, like Redis. Not a selector-less Service + EndpointSlice: Argo CD 3 excludes EndpointSlices by default (`resource.exclusions`), so it would never apply one. |
 | Backups | Immich's own nightly database dump → `backups/` in the library on TrueNAS. `pct snapshot` before upgrades. |
 
 ## Why here
@@ -218,7 +218,7 @@ One PR:
 
 ## Day 2
 
-**Get in:** `pct enter $CT` on pve-b, then `runuser -u postgres -- psql -d immich`. Logs: `journalctl -u postgresql@16-main`.
+**Get in:** `pct enter $CT` on pve-b, then `runuser -u postgres -- psql -d immich`. Logs: `journalctl -u postgresql@19-main`.
 
 **`protection`:** if Proxmox refuses an operation because of it (a disk resize, a rollback), clear it for
 that operation (`pct set $CT --protection 0`), then set it back. Otherwise the next plan shows the drift.
@@ -231,14 +231,16 @@ binary-compatible. The restart drops Immich's connections for a moment.
   `pct snapshot $CT pre-immich-<version>`. If it goes wrong: scale Immich to 0, run `pct rollback $CT pre-immich-<version>`,
   and revert the pin. Once it's fine: `pct delsnapshot $CT pre-immich-<version>`. LVM-thin snapshots are cheap, but
   don't keep them for long.
-- **VectorChord** (Renovate PR on `scripts/immich-db-lxc-setup.sh`): first check that Immich supports the new version.
-  The PR must also change `VCHORD_SHA256` (the sha256 on the release page; the script refuses a mismatch). Merge, then:
+- **VectorChord** (Renovate PR on `scripts/immich-db-lxc-setup.sh`, from `pgsty/vchord` since the Postgres 19 move):
+  first check that Immich supports the new version. The PR must also change `VCHORD_SHA256` (the sha256 on the
+  release page; the script refuses a mismatch). Merge, then:
   1. Scale Immich to 0.
   2. `pct snapshot $CT pre-vchord-<version>`.
   3. Push the script again (step 6), then `pct exec $CT -- /root/immich-db-lxc-setup.sh upgrade-vchord`, which
      restarts Postgres, runs `ALTER EXTENSION vchord UPDATE`, and reindexes `face_index` and `clip_index`.
   4. Sync `immich`.
-- **Postgres major** (16 → 17+): a new LXC and this runbook's dump-and-restore again. Never in place.
+- **Postgres major**: a new LXC and a dump-and-restore, never in place. 16 → 19: `docs/runbooks/immich-db-pg19.md`,
+  the template for the next one too.
 - **Resize:** CPU/RAM in `guests.tf` → plan → apply (live for an LXC). Change the memory settings in the script to match.
   Disk: grow only (`size` in `guests.tf`).
 

@@ -96,7 +96,7 @@ data:
         alerts: [{ type: custom }]
       - name: Immich Postgres
         group: apps
-        url: "tcp://192.168.68.9:5432"  # the immich-db LXC (docs/runbooks/immich-db-lxc.md)
+        url: "tcp://192.168.68.10:5432"  # the immich-db-pg19 LXC (docs/runbooks/immich-db-lxc.md)
         interval: 1m
         conditions: ["[CONNECTED] == true"]
         alerts: [{ type: custom }]

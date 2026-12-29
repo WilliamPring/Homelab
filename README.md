@@ -93,7 +93,7 @@ New to it? Onboard a throwaway app with the guided lab: [`docs/learn/onboarding-
 | TrueNAS (NFS) | `192.168.68.106` | `tank/photos` (Immich) · `tank/media` (library, music, torrents) |
 | Postgres LXC | `192.168.68.7` | Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr (old Ghostfolio, RomM, Vaultwarden databases kept as backups) |
 | Valkey / Redis | `192.168.68.103` | Immich, degoog |
-| Immich Postgres LXC — `immich-db` | `192.168.68.9` | Immich only (Postgres 16 + VectorChord), from the cutover in [`docs/runbooks/immich-db-lxc.md`](docs/runbooks/immich-db-lxc.md) |
+| Immich Postgres LXC — `immich-db-pg19` | `192.168.68.10` | Immich only (Postgres 19 + VectorChord), from [`docs/runbooks/immich-db-pg19.md`](docs/runbooks/immich-db-pg19.md); day 2 in [`docs/runbooks/immich-db-lxc.md`](docs/runbooks/immich-db-lxc.md) |
 
 LAN NodePorts (plain http, same WiFi — e.g. for the Kindle): Kavita `:30500` · Calibre-Web `:30083` ·
 Suwayomi `:30456` · Immich `:30041` · Immich share proxy `:30042` · SearXNG `:30880` · Gatus `:30881` · degoog `:30882` · Bark `:30889` (fronted by NPMplus) · qBittorrent `:30080` · Jellyfin `:30096` · Karakeep `:30300` · Actual `:30506` · Argo CD `:30443`. Hostnames (`*.williampring.ca`) resolve to the
