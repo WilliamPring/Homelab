@@ -41,14 +41,14 @@ env:
   #   curl -sSL https://github.com/yannh/kubeconform/releases/download/<ver>/CHECKSUMS | grep linux-amd64
   KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
   # Helm is PINNED, not the runner image's: the image moved 4.3.2 → 4.3.3 between two runs on
-  # 2026-12-17 and turned `manifests` red with no repo change. Held at 4.3.2 ON PURPOSE (see the
-  # helm rule in renovate.json): 4.3.3 denies remote schema $refs (GHSA-93vf-7wpc-3qjq) and the
-  # immich chart 0.13.4 still has one — immich-app/immich-charts#428. Argo v3.6.6 bundles 4.3.3, so
-  # Argo will fail to render immich until that is fixed; CI on 4.3.2 does NOT catch that.
+  # 2026-12-17 and turned `manifests` red with no repo change. Kept equal to the Helm that Argo bundles
+  # (Argo v3.6.7 → 4.3.3), so CI renders what Argo renders. 4.3.3 denies remote schema $refs
+  # (GHSA-93vf-7wpc-3qjq): immich renders from a patched copy of chart 0.13.4
+  # (kubernetes/apps/media/immich/vendor/) until chart 0.14.0.
   # Update BOTH lines together:  curl -sSL https://get.helm.sh/helm-<ver>-linux-amd64.tar.gz.sha256sum
   # renovate: datasource=github-releases depName=helm/helm
-  HELM_VERSION: v4.3.2
-  HELM_SHA256: d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983
+  HELM_VERSION: v4.3.3
+  HELM_SHA256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
   # renovate: datasource=pypi depName=yamllint
   YAMLLINT_VERSION: 1.38.0
   # renovate: datasource=npm depName=renovate

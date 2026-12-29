@@ -29,6 +29,10 @@ pct snapshot <vmid> pre-immich-<version>
 Immich also dumps the database every night into `backups/` in the library.
 Migrations are one-way. Read release notes for every version crossed.
 
+The chart is a patched copy of 0.13.4 kept in `vendor/charts/`: Argo's Helm 4.3.3 can't render the published
+0.13.4 (a remote schema `$ref`). Moving to chart 0.14.0 (Immich v4) fixes that upstream: delete the copy then,
+as the header of `kustomization.yaml` says.
+
 ## Reset admin password
 ```bash
 kubectl exec -n media deploy/immich-server -- immich-admin reset-admin-password

@@ -6,6 +6,7 @@ extends: default
 ignore: |
   docs/archive/
   .git/
+  kubernetes/**/charts/   # Helm charts (vendored or pulled while rendering): templates aren't YAML
 
 rules:
   line-length:
