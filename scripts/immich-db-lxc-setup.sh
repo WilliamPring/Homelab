@@ -23,7 +23,7 @@ LOCALE=en_US.UTF-8
 # VectorChord ships one .deb per Postgres major. Update BOTH lines together: the hash is the asset's
 # sha256 on the GitHub release page (or: curl -sL <url> | sha256sum). Then run `upgrade-vchord`.
 # renovate: datasource=github-releases depName=tensorchord/VectorChord
-VCHORD_VERSION="0.4.3"
+VCHORD_VERSION="0.5.3"
 VCHORD_SHA256="f5aa6d02b5ac730a44a5168ccf8cbb93b7f59d9e7ace494786e9762b6a74dd2b"
 
 # The only clients are the k3s nodes: pod traffic to the LAN leaves with the node's IP (flannel
