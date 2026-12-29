@@ -156,9 +156,12 @@ data:
     - when: app.status.operationState != nil and app.status.operationState.phase in ['Error', 'Failed']
       oncePer: app.status.operationState.finishedAt
       send: [app-sync-failed]
+  # NO oncePer here, on purpose. The engine only clears an alert's "already sent" mark when the
+  # condition turns false AND the trigger has no oncePer (notifications-engine pkg/controller/state.go).
+  # `oncePer: app.status.health.status` was always 'Degraded', so each app alerted once and then never
+  # again. Without it: one push per degraded spell, re-armed when the app recovers (like Argo's own trigger).
   trigger.on-health-degraded: |
     - when: app.status.health.status == 'Degraded'
-      oncePer: app.status.health.status
       send: [app-health-degraded]
   trigger.on-sync-status-unknown: |
     - when: app.status.sync.status == 'Unknown'

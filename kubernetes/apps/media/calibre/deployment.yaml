@@ -48,12 +48,13 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 15
           resources:
+            # 7-day peak 433 Mi (2026-12-28). 2 Gi leaves room for a big ebook conversion.
             requests:
               cpu: "1"
-              memory: 1Gi
+              memory: 512Mi
             limits:
               cpu: "4"
-              memory: 4Gi
+              memory: 2Gi
       volumes:
         - name: config
           persistentVolumeClaim:

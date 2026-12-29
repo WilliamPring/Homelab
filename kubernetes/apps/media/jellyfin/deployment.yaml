@@ -62,7 +62,8 @@ spec:
             periodSeconds: 30
             failureThreshold: 5
           resources:
-            requests: { cpu: 250m, memory: 512Mi }
+            # 7-day peak 2.2 Gi (2026-12-28): the request now reflects real use, the limit keeps transcode headroom.
+            requests: { cpu: 250m, memory: 1Gi }
             limits: { memory: 4Gi }    # first library scan + an ffmpeg transcode peak here
           securityContext:
             allowPrivilegeEscalation: false

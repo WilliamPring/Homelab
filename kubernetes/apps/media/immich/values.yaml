@@ -54,10 +54,13 @@ controllers:
               secretKeyRef:
                 name: immich-secret
                 key: REDIS_PASSWORD
+        # Shared by server AND machine-learning (see above). Sized from real 7-day peaks (2026-12-28):
+        # server 2.1 Gi, ML 1.4 Gi. The old 8 Gi each was 16 Gi of the worker's ~19.6 Gi in limits alone.
+        # Revisit with Immich v4: its v2 ML models trigger a full re-index.
         resources:
           requests:
             cpu: "500m"
             memory: "2Gi"
           limits:
             cpu: "6"
-            memory: "8Gi"
+            memory: "4Gi"

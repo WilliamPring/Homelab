@@ -6,7 +6,9 @@ extends: default
 ignore: |
   docs/archive/
   .git/
-  kubernetes/**/charts/   # Helm charts (vendored or pulled while rendering): templates aren't YAML
+  # Helm charts (vendored, or pulled while rendering): their templates aren't plain YAML. A comment must be
+  # on its own line here: this block is gitignore syntax, where a trailing `# …` is part of the pattern.
+  kubernetes/**/charts/
 
 rules:
   line-length:
