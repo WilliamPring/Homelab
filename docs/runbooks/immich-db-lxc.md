@@ -6,12 +6,12 @@ window, Immich down), **cleanup** (a week later). Then **day 2**: upgrades, back
 
 | | |
 |---|---|
-| LXC | `immich-db` on pve-b, `192.168.68.9`, Debian 13, unprivileged, 2 cores / 4 GB / 32 GB on `local-lvm` (the host's SSD) |
-| The guest itself | OpenTofu: `opentofu/proxmox/guests.tf` → `immich_db`. `prevent_destroy` + Proxmox `protection`. |
-| Inside the guest | `scripts/immich-db-lxc-setup.sh`: Postgres 16 (PGDG), pgvector, VectorChord 0.4.3 (pinned + sha256) |
+| LXC | `immich-db-pg19` on pve-b, `192.168.68.10` (since the Postgres 19 move: `immich-db-pg19.md`; it was `immich-db`, `.9`), Debian 13, unprivileged, 2 cores / 4 GB / 32 GB on `local-lvm` (the host's SSD) |
+| The guest itself | OpenTofu: `opentofu/proxmox/guests.tf` → `immich_db_pg19`. `prevent_destroy` + Proxmox `protection`. |
+| Inside the guest | `scripts/immich-db-lxc-setup.sh`: Postgres 19 (PGDG), pgvector, VectorChord 1.5.0 from `pgsty/vchord` (pinned + sha256) |
 | Who may connect | role `immich`, database `immich`, from the k3s nodes `.62` / `.63` only (`pg_hba.conf`) |
 | Password | OpenBao `homelab/immich` → `DB_PASSWORD` → ExternalSecret `immich-secret` (after the cutover) |
-| How Immich finds it | `DB_HOSTNAME: "192.168.68.9"` in `immich/values.yaml`, like Redis (after the cutover). Not a selector-less Service + EndpointSlice: Argo CD 3 excludes EndpointSlices by default (`resource.exclusions`), so it would never apply one. |
+| How Immich finds it | `DB_HOSTNAME: "192.168.68.10"` in `immich/values.yaml`, like Redis. Not a selector-less Service + EndpointSlice: Argo CD 3 excludes EndpointSlices by default (`resource.exclusions`), so it would never apply one. |
 | Backups | Immich's own nightly database dump → `backups/` in the library on TrueNAS. `pct snapshot` before upgrades. |
 
 ## Why here
@@ -218,7 +218,7 @@ One PR:
 
 ## Day 2
 
-**Get in:** `pct enter $CT` on pve-b, then `runuser -u postgres -- psql -d immich`. Logs: `journalctl -u postgresql@16-main`.
+**Get in:** `pct enter $CT` on pve-b, then `runuser -u postgres -- psql -d immich`. Logs: `journalctl -u postgresql@19-main`.
 
 **`protection`:** if Proxmox refuses an operation because of it (a disk resize, a rollback), clear it for
 that operation (`pct set $CT --protection 0`), then set it back. Otherwise the next plan shows the drift.

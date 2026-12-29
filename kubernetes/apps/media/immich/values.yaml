@@ -20,7 +20,7 @@ valkey:
 # immich-server and immich-machine-learning deployments (server.yaml / machine-learning.yaml
 # templates), so the image tag below pins both pods to the same Immich version.
 #
-# Environment — the database is the immich-db LXC on Proxmox (Postgres 16 + VectorChord, outside the
+# Environment — the database is the immich-db-pg19 LXC on Proxmox (Postgres 19 + VectorChord, outside the
 # cluster: docs/runbooks/immich-db-lxc.md), reached by IP like Redis below.
 # MUST live here (controllers.main.containers.main.env) for this chart to apply it.
 # DB_PASSWORD comes from OpenBao (homelab/immich → immich-secret, immich-prereqs/externalsecret.yaml).
@@ -38,7 +38,7 @@ controllers:
         image:
           tag: v4.0.1
         env:
-          DB_HOSTNAME: "192.168.68.9"  # the immich-db LXC (opentofu/proxmox/guests.tf → immich_db)
+          DB_HOSTNAME: "192.168.68.10"  # the immich-db-pg19 LXC (opentofu/proxmox/guests.tf → immich_db_pg19)
           DB_USERNAME: immich
           DB_DATABASE_NAME: immich
           DB_PASSWORD:
