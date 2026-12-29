@@ -45,3 +45,6 @@ kubernetes/**/charts/
 terraform.tfvars
 backend.hcl
 crash.log
+# …except immich's patched copy of chart 0.13.4 (kubernetes/apps/media/immich/kustomization.yaml, helmGlobals).
+!kubernetes/apps/media/immich/vendor/charts/
+!kubernetes/apps/media/immich/vendor/charts/immich-0.13.4/immich/charts/

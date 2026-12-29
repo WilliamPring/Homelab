@@ -7,6 +7,18 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+# TEMPORARY: a patched copy of chart 0.13.4 is kept in git under vendor/charts/, and kustomize uses a
+# chart that is already there instead of pulling it. Why: Argo v3.6.6+ bundles Helm 4.3.3, which refuses
+# remote $refs in values.schema.json (GHSA-93vf-7wpc-3qjq), and 0.13.4's schema has one
+# (immich-app/immich-charts#428), so Argo could not render this app at all. The copy has upstream's own
+# fix (#432, released in 0.14.0): the referenced common-5.2.1 schema bundled under its $id. Nothing else
+# in the chart is changed.
+# REMOVE with the move to chart >= 0.14.0 (Immich v4): delete `helmGlobals`, vendor/ and the two
+# `!kubernetes/apps/media/immich/vendor/...` lines in .gitignore. A version bump without that still
+# works (kustomize pulls the new chart), it just leaves the dead copy behind.
+helmGlobals:
+  chartHome: vendor/charts
+
 helmCharts:
   - name: immich
     repo: oci://ghcr.io/immich-app/immich-charts
