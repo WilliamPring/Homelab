@@ -231,14 +231,16 @@ binary-compatible. The restart drops Immich's connections for a moment.
   `pct snapshot $CT pre-immich-<version>`. If it goes wrong: scale Immich to 0, run `pct rollback $CT pre-immich-<version>`,
   and revert the pin. Once it's fine: `pct delsnapshot $CT pre-immich-<version>`. LVM-thin snapshots are cheap, but
   don't keep them for long.
-- **VectorChord** (Renovate PR on `scripts/immich-db-lxc-setup.sh`): first check that Immich supports the new version.
-  The PR must also change `VCHORD_SHA256` (the sha256 on the release page; the script refuses a mismatch). Merge, then:
+- **VectorChord** (Renovate PR on `scripts/immich-db-lxc-setup.sh`, from `pgsty/vchord` since the Postgres 19 move):
+  first check that Immich supports the new version. The PR must also change `VCHORD_SHA256` (the sha256 on the
+  release page; the script refuses a mismatch). Merge, then:
   1. Scale Immich to 0.
   2. `pct snapshot $CT pre-vchord-<version>`.
   3. Push the script again (step 6), then `pct exec $CT -- /root/immich-db-lxc-setup.sh upgrade-vchord`, which
      restarts Postgres, runs `ALTER EXTENSION vchord UPDATE`, and reindexes `face_index` and `clip_index`.
   4. Sync `immich`.
-- **Postgres major** (16 → 17+): a new LXC and this runbook's dump-and-restore again. Never in place.
+- **Postgres major**: a new LXC and a dump-and-restore, never in place. 16 → 19: `docs/runbooks/immich-db-pg19.md`,
+  the template for the next one too.
 - **Resize:** CPU/RAM in `guests.tf` → plan → apply (live for an LXC). Change the memory settings in the script to match.
   Disk: grow only (`size` in `guests.tf`).
 
