@@ -6,7 +6,7 @@ Two paths:
 - **Everything else**: Renovate opens PRs, you merge, Argo shows OutOfSync, Bark tells your phone, you click Sync.
 
 ## Renovate (`renovate.json`)
-- Runs Monday before 9am (Vancouver). Security fixes any time, label `security`.
+- Runs Monday before 9am Eastern (`America/Toronto`, so EST in winter and EDT in summer). Security fixes any time, label `security`.
 - Waits 3 days after a release (`minimumReleaseAge`).
 - Automerge only for the auto-sync allow-list (minus two), and never for majors. The rule, in order:
   1. The file is in an allow-listed app's directory, and the app is not wealthfolio (no backup, DB migrations) or
