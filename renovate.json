@@ -5,7 +5,7 @@
     ":dependencyDashboard",
     ":semanticCommits"
   ],
-  "timezone": "America/Vancouver",
+  "timezone": "America/Toronto",
   "schedule": [
     "before 9am on monday"
   ],
