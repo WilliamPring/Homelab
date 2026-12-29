@@ -31,12 +31,12 @@ controllers:
         # ⚠️ IMMICH VERSION PIN — server AND machine-learning (this block is shared, see above).
         #    Renovate tracks this line (renovate.json → customManagers "Immich APP version") and
         #    opens one PR per release, labelled db-migration. Without it the chart's own appVersion
-        #    runs (chart 0.13.4 → v3.2.0), so every chart bump would quietly upgrade Immich too.
+        #    runs (chart 0.14.0 → v4.0.0), so every chart bump would quietly upgrade Immich too.
         #    Bumping runs a one-way DB migration: `pct snapshot` the immich-db LXC BEFORE syncing
         #    (docs/runbooks/immich-db-lxc.md → Upgrades). Downgrades are not supported.
         #    Release notes: https://github.com/immich-app/immich/releases
         image:
-          tag: v3.3.5
+          tag: v4.0.1
         env:
           DB_HOSTNAME: "192.168.68.9"  # the immich-db LXC (opentofu/proxmox/guests.tf → immich_db)
           DB_USERNAME: immich
