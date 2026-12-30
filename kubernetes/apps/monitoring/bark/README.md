@@ -22,6 +22,7 @@ Bark threads pushes by `group`, one per sender, each with its own icon:
 - `kubernetes/apps/monitoring/kube-prometheus-stack/bark-relay.yaml` → `BARK_DEVICE_KEY`
 - Proxmox → Datacenter → Notifications → webhook secret `device_key` (not in git)
 - Proxmox `/root/.bark-key` (not in git)
+- `kubernetes/apps/media/navidrome/audit-cronjob.yaml` → `BARK_DEVICE_KEY` (weekly music audit summary)
 
 ## Test push
 ```bash
