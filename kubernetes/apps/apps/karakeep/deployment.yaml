@@ -57,7 +57,7 @@ spec:
             runAsGroup: 1000
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             - name: DATA_DIR
               value: "/data"                      # upstream says never change this
             - name: MEILI_ADDR

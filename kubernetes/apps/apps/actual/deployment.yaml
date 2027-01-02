@@ -45,7 +45,7 @@ spec:
           image: docker.io/actualbudget/actual-server:26.12.0   # pinned — Renovate PRs bumps
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             # Belt and braces: an explicit env entry also beats an injected link var, so this keeps
             # the app on the right port even if the flag above is ever removed. It is the image's
             # own default — stated here only to make the collision above impossible to re-introduce.

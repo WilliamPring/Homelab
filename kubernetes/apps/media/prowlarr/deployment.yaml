@@ -32,7 +32,7 @@ spec:
           image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173   # pinned — Renovate PRs bumps
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             - name: PUID              # LinuxServer init drops to this uid:gid (arr:3001)
               value: "2103"
             - name: PGID

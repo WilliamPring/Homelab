@@ -41,7 +41,7 @@ spec:
             - --data=/data
           env:
             - name: TZ
-              value: America/Vancouver
+              value: America/Toronto
           ports:
             - name: http
               containerPort: 8080

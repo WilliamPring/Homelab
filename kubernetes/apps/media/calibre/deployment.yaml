@@ -29,7 +29,7 @@ spec:
             - name: PGID
               value: "1000"
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
           ports:
             - containerPort: 8083    # Calibre-Web's web UI / OPDS port
           volumeMounts:

@@ -35,7 +35,7 @@ spec:
             - name: PGID
               value: "1000"
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
           ports:
             - containerPort: 5000     # Kavita's web UI / OPDS port
           volumeMounts:

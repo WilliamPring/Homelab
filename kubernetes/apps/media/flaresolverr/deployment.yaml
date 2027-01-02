@@ -28,7 +28,7 @@ spec:
           image: ghcr.io/flaresolverr/flaresolverr:v3.5.2   # pinned — Renovate PRs bumps
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             - name: LOG_LEVEL
               value: "info"
           ports:

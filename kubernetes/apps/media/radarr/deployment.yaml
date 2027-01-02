@@ -36,7 +36,7 @@ spec:
           image: lscr.io/linuxserver/radarr:7.0.3.10918-ls331   # pinned — Renovate PRs bumps
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             # LinuxServer's init starts as root, chowns /config, then drops to this uid:gid.
             # 2103:3001 = TrueNAS `arr` user + group 3001: the owner of tank/media.
             - name: PUID

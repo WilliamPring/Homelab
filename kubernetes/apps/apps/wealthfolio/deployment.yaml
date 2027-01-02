@@ -63,7 +63,7 @@ spec:
                   name: wealthfolio-secret
                   key: WF_AUTH_PASSWORD_HASH
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
           ports:
             - name: http
               containerPort: 8088

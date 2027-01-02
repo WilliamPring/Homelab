@@ -31,7 +31,7 @@ spec:
           image: ghcr.io/example/example:1.0.0   # PINNED — never :latest (Renovate bumps it)
           env:
             - name: TZ
-              value: America/Vancouver
+              value: America/Toronto
             # - name: SOME_PASSWORD
             #   valueFrom:
             #     secretKeyRef: { name: example-secret, key: SOME_PASSWORD }

@@ -44,7 +44,7 @@ spec:
           image: docker.io/jellyfin/jellyfin:12.4   # pinned — Renovate PRs bumps (db-migration label)
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             # The address Jellyfin hands to clients (and to Seerr's "open in Jellyfin" links).
             - name: JELLYFIN_PublishedServerUrl
               value: "https://jellyfin.williampring.ca"

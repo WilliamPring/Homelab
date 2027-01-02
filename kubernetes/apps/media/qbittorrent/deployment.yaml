@@ -80,7 +80,7 @@ spec:
               add: ["NET_ADMIN"]          # needed to create tun0 and write iptables rules
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             # ── which VPN ───────────────────────────────────────────────────────────────────
             - name: VPN_SERVICE_PROVIDER
               value: "mullvad"
@@ -142,7 +142,7 @@ spec:
           image: lscr.io/linuxserver/qbittorrent:5.3.0_v2.1.2-ls486   # pinned — Renovate PRs bumps
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             - name: PUID                # linuxserver images drop to this uid:gid → TrueNAS arr:3001
               value: "2103"            # the same uid as Sonarr/Radarr, so they can hardlink and clean up
             - name: PGID

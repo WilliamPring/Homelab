@@ -44,7 +44,7 @@ spec:
           image: docker.io/navidrome/navidrome:0.66.0   # pinned — Renovate PRs bumps (db-migration label)
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             - name: ND_MUSICFOLDER
               value: "/music"
             - name: ND_DATAFOLDER

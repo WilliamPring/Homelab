@@ -48,7 +48,7 @@ spec:
           image: ghcr.io/suwayomi/suwayomi-server:v2.4.2512   # pinned — Renovate PRs bumps
           env:
             - name: TZ
-              value: "America/Vancouver"
+              value: "America/Toronto"
             # ── auth (Basic — what the Paperback extension supports) ──────────────────
             - name: AUTH_MODE
               value: "basic_auth"
